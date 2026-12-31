@@ -37,13 +37,16 @@ export function DisputePanel({ trade, me }: { trade: Trade; me: Me }) {
   return (
     <Card title="Dispute" action={<StatusBadge status={dispute.status} />} className="border-bad/40">
       <p className="text-[15px] text-muted">
-        Opened by {nameOf(dispute.openedBy)} on {dateTime(dispute.openedAt)}. {dispute.arbitrator ? `Arbitrator: ${nameOf(dispute.arbitrator)}.` : live ? 'No arbitrator is assigned yet.' : ''}
+        Opened by {nameOf(dispute.openedBy)} on {dateTime(dispute.openedAt)}.{' '}
+        {dispute.arbitrator ? `Arbitrator: ${nameOf(dispute.arbitrator)}.` : live ? 'No arbitrator is assigned yet.' : ''}
         {dispute.round === 2 && ' This is the appeal round; its decision is final.'}
       </p>
       {dispute.supplierBps !== null && (
         <p className="mt-3 rounded-lg bg-raised p-4">
-          Decision: <strong>{dispute.supplierBps / 100}%</strong> to the supplier and <strong>{(10_000 - dispute.supplierBps) / 100}%</strong> to the buyer.
-          {live && ` That is ${money(toSupplier(dispute.supplierBps), config.token)} and ${money(locked - toSupplier(dispute.supplierBps), config.token)}.`}
+          Decision: <strong>{dispute.supplierBps / 100}%</strong> to the supplier and{' '}
+          <strong>{(10_000 - dispute.supplierBps) / 100}%</strong> to the buyer.
+          {live &&
+            ` That is ${money(toSupplier(dispute.supplierBps), config.token)} and ${money(locked - toSupplier(dispute.supplierBps), config.token)}.`}
           {canAppeal && ` Either party can appeal until ${dateTime(appealEnds!)}.`}
         </p>
       )}
@@ -53,35 +56,99 @@ export function DisputePanel({ trade, me }: { trade: Trade; me: Me }) {
           const file = trade.files.find((f) => f.contentHash === e.evidenceHash);
           return (
             <li key={e.id} className="flex flex-wrap items-center gap-x-3 text-[15px]">
-              {file ? <a className="text-[#93bbfd] underline underline-offset-4" href={`/api/v1/files/${file.id}`}>{file.name}</a> : <span>File not shared on this platform</span>}
-              <span className="text-sm text-muted">{nameOf(e.submittedBy)}, {dateTime(e.submittedAt)}</span>
+              {file ? (
+                <a className="text-[#93bbfd] underline underline-offset-4" href={`/api/v1/files/${file.id}`}>
+                  {file.name}
+                </a>
+              ) : (
+                <span>File not shared on this platform</span>
+              )}
+              <span className="text-sm text-muted">
+                {nameOf(e.submittedBy)}, {dateTime(e.submittedAt)}
+              </span>
             </li>
           );
         })}
       </ul>
       <div className="mt-5 flex flex-wrap gap-2">
-        {live && party && dispute.status === 'OPEN' && <Button variant="secondary" small onClick={() => setDialog('evidence')}>Add evidence</Button>}
-        {live && dispute.status === 'OPEN' && same(dispute.arbitrator, me.address) && <Button small onClick={() => setDialog('decide')}>Decide</Button>}
-        {canAppeal && <Button variant="secondary" small busy={busy} onClick={() => run(() => call('Appeal', 'appeal'))}>Appeal decision</Button>}
-        {canExecute && <Button small busy={busy} onClick={() => run(() => call('Carry out decision', 'execute'))}>Carry out decision</Button>}
+        {live && party && dispute.status === 'OPEN' && (
+          <Button variant="secondary" small onClick={() => setDialog('evidence')}>
+            Add evidence
+          </Button>
+        )}
+        {live && dispute.status === 'OPEN' && same(dispute.arbitrator, me.address) && (
+          <Button small onClick={() => setDialog('decide')}>
+            Decide
+          </Button>
+        )}
+        {canAppeal && (
+          <Button variant="secondary" small busy={busy} onClick={() => run(() => call('Appeal', 'appeal'))}>
+            Appeal decision
+          </Button>
+        )}
+        {canExecute && (
+          <Button small busy={busy} onClick={() => run(() => call('Carry out decision', 'execute'))}>
+            Carry out decision
+          </Button>
+        )}
       </div>
       {live && dispute.status === 'OPEN' && me.roles.includes('DISPUTE_MANAGER_ROLE') && !dispute.arbitrator && (
-        <form className="mt-5 flex flex-wrap items-end gap-3 border-t border-line pt-5" onSubmit={(e) => { e.preventDefault(); void run(() => call('Assign arbitrator', 'assignArbitrator', [dispute.agreementId, arbitrator])); }}>
-          <div className="min-w-0 flex-1"><Field label="Assign arbitrator">{(id) => (
-            <Select id={id} value={arbitrator} onChange={(e) => setArbitrator(e.target.value)}><option value="">Choose</option>{directory?.arbitrators.map((a) => <option key={a.address} value={a.address}>{a.name ?? a.address}</option>)}</Select>)}</Field></div>
-          <Button type="submit" busy={busy} disabled={!arbitrator}>Assign</Button>
+        <form
+          className="mt-5 flex flex-wrap items-end gap-3 border-t border-line pt-5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void run(() => call('Assign arbitrator', 'assignArbitrator', [dispute.agreementId, arbitrator]));
+          }}
+        >
+          <div className="min-w-0 flex-1">
+            <Field label="Assign arbitrator">
+              {(id) => (
+                <Select id={id} value={arbitrator} onChange={(e) => setArbitrator(e.target.value)}>
+                  <option value="">Choose</option>
+                  {directory?.arbitrators.map((a) => (
+                    <option key={a.address} value={a.address}>
+                      {a.name ?? a.address}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </Field>
+          </div>
+          <Button type="submit" busy={busy} disabled={!arbitrator}>
+            Assign
+          </Button>
         </form>
       )}
-      <EvidenceDialog open={dialog === 'evidence'} onClose={() => setDialog(null)} tradeId={trade.id} title="Add evidence" confirm="Submit evidence"
+      <EvidenceDialog
+        open={dialog === 'evidence'}
+        onClose={() => setDialog(null)}
+        tradeId={trade.id}
+        title="Add evidence"
+        confirm="Submit evidence"
         description="The other party and the arbitrator can open it. Its fingerprint is recorded on-chain."
-        onSubmit={(f) => call('Submit evidence', 'submitEvidence', [dispute.agreementId, f.contentHash, `trustchain:file:${f.id}`])} />
-      <EvidenceDialog open={dialog === 'decide'} onClose={() => setDialog(null)} tradeId={trade.id} title="Decide the dispute" confirm="Submit decision"
+        onSubmit={(f) => call('Submit evidence', 'submitEvidence', [dispute.agreementId, f.contentHash, `trustchain:file:${f.id}`])}
+      />
+      <EvidenceDialog
+        open={dialog === 'decide'}
+        onClose={() => setDialog(null)}
+        tradeId={trade.id}
+        title="Decide the dispute"
+        confirm="Submit decision"
         description={`Split the ${money(locked, config.token)} in escrow and explain why. ${dispute.round === 1 ? 'Either party can appeal once.' : 'This decision is final.'}`}
-        extra={<Field label="Share for the supplier (%)" error={validShare ? undefined : 'Enter a number from 0 to 100.'} hint={validShare ? `${money(toSupplier(Math.round(percent * 100)), config.token)} to the supplier, before fees` : undefined}>{(id) => <Input id={id} inputMode="decimal" value={share} onChange={(e) => setShare(e.target.value)} />}</Field>}
+        extra={
+          <Field
+            label="Share for the supplier (%)"
+            error={validShare ? undefined : 'Enter a number from 0 to 100.'}
+            hint={validShare ? `${money(toSupplier(Math.round(percent * 100)), config.token)} to the supplier, before fees` : undefined}
+          >
+            {(id) => <Input id={id} inputMode="decimal" value={share} onChange={(e) => setShare(e.target.value)} />}
+          </Field>
+        }
         onSubmit={(f) => {
           if (!validShare) throw new Error('Enter a share from 0 to 100.');
           return call('Decide dispute', 'decide', [dispute.agreementId, Math.round(percent * 100), f.contentHash]);
-        }} />
+        }}
+      />
     </Card>
   );
 }

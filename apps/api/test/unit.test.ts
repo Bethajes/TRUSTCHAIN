@@ -57,11 +57,21 @@ describe('helpers', () => {
   it('normalises event args', () => {
     const address = '0x5FbDB2315678afecb367f032d93F642f64180aa3';
     expect(normalize({ a: 1n, b: [address], c: 'x\0y', d: '0xAB', e: true })).toEqual({
-      a: '1', b: [address.toLowerCase()], c: 'xy', d: '0xAB', e: true,
+      a: '1',
+      b: [address.toLowerCase()],
+      c: 'xy',
+      d: '0xAB',
+      e: true,
     });
   });
   it('rejects unsafe production configuration', () => {
-    const env = { DATABASE_URL: 'postgresql://x/y', DEPLOYMENT_FILE: 'x', NODE_ENV: 'production', WEB_ORIGIN: 'http://site.example', FILE_ENCRYPTION_KEY: '0'.repeat(64) };
+    const env = {
+      DATABASE_URL: 'postgresql://x/y',
+      DEPLOYMENT_FILE: 'x',
+      NODE_ENV: 'production',
+      WEB_ORIGIN: 'http://site.example',
+      FILE_ENCRYPTION_KEY: '0'.repeat(64),
+    };
     expect(() => AppConfig.load(env)).toThrow(/https[\s\S]*FILE_ENCRYPTION_KEY/);
   });
 });

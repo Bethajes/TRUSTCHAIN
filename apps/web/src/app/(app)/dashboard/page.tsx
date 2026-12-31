@@ -29,12 +29,40 @@ function views(me: Me): { value: View; label: string }[] {
 }
 
 function RecentTrades({ role }: { role: 'BUYER' | 'SUPPLIER' }) {
-  const trades = useQuery({ queryKey: ['trades', role], queryFn: () => api.get<Page<TradeListItem>>(`/trades${query({ role, pageSize: 6 })}`), refetchInterval: 15_000 });
+  const trades = useQuery({
+    queryKey: ['trades', role],
+    queryFn: () => api.get<Page<TradeListItem>>(`/trades${query({ role, pageSize: 6 })}`),
+    refetchInterval: 15_000,
+  });
   return (
-    <Card title="Recent trades" action={<LinkButton href="/trades" variant="ghost" small>All trades</LinkButton>}>
-      <QueryState query={trades}>{(d) => d.total === 0
-        ? <EmptyState title="No trades yet" action={role === 'BUYER' ? <LinkButton href="/discover">Find products</LinkButton> : <LinkButton href="/listings">Add a listing</LinkButton>}>{role === 'BUYER' ? 'Request a product to start your first trade.' : 'Buyers can request a trade once you have a listing.'}</EmptyState>
-        : <TradeTable trades={d.items} />}</QueryState>
+    <Card
+      title="Recent trades"
+      action={
+        <LinkButton href="/trades" variant="ghost" small>
+          All trades
+        </LinkButton>
+      }
+    >
+      <QueryState query={trades}>
+        {(d) =>
+          d.total === 0 ? (
+            <EmptyState
+              title="No trades yet"
+              action={
+                role === 'BUYER' ? (
+                  <LinkButton href="/discover">Find products</LinkButton>
+                ) : (
+                  <LinkButton href="/listings">Add a listing</LinkButton>
+                )
+              }
+            >
+              {role === 'BUYER' ? 'Request a product to start your first trade.' : 'Buyers can request a trade once you have a listing.'}
+            </EmptyState>
+          ) : (
+            <TradeTable trades={d.items} />
+          )
+        }
+      </QueryState>
     </Card>
   );
 }
@@ -42,7 +70,11 @@ function RecentTrades({ role }: { role: 'BUYER' | 'SUPPLIER' }) {
 function Trading({ side }: { side: 'buyer' | 'supplier' }) {
   const { data: config } = useAppConfig();
   const mine = useQuery({ queryKey: ['analytics', 'me'], queryFn: () => api.get<Mine>('/analytics/me') });
-  const balance = useQuery({ queryKey: ['balance'], queryFn: () => api.get<{ claimable: string }>('/escrow/balance'), refetchInterval: 15_000 });
+  const balance = useQuery({
+    queryKey: ['balance'],
+    queryFn: () => api.get<{ claimable: string }>('/escrow/balance'),
+    refetchInterval: 15_000,
+  });
   const tasks = useTasks();
   const m = mine.data;
   return (
@@ -50,13 +82,39 @@ function Trading({ side }: { side: 'buyer' | 'supplier' }) {
       {config && m && (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <Stat label="Locked in escrow" accent value={money(m[side].locked, config.token)} />
-          {side === 'buyer'
-            ? <><Stat label="Paid to suppliers" value={money(m.buyer.paid, config.token)} /><Stat label="Returned to you" value={money(m.buyer.refunded, config.token)} /></>
-            : <><Stat label="Earned" value={money(m.supplier.earned, config.token)} hint={`Before ${money(m.supplier.fees, config.token)} fees`} /><Stat label="Active trades" value={(m.byStatus.ACTIVE ?? 0) + (m.byStatus.DISPUTED ?? 0)} /></>}
-          <Stat label="Ready to withdraw" value={money(balance.data?.claimable ?? '0', config.token)} hint={balance.data && balance.data.claimable !== '0' ? <LinkButton href="/wallet" variant="secondary" small>Withdraw</LinkButton> : undefined} />
+          {side === 'buyer' ? (
+            <>
+              <Stat label="Paid to suppliers" value={money(m.buyer.paid, config.token)} />
+              <Stat label="Returned to you" value={money(m.buyer.refunded, config.token)} />
+            </>
+          ) : (
+            <>
+              <Stat
+                label="Earned"
+                value={money(m.supplier.earned, config.token)}
+                hint={`Before ${money(m.supplier.fees, config.token)} fees`}
+              />
+              <Stat label="Active trades" value={(m.byStatus.ACTIVE ?? 0) + (m.byStatus.DISPUTED ?? 0)} />
+            </>
+          )}
+          <Stat
+            label="Ready to withdraw"
+            value={money(balance.data?.claimable ?? '0', config.token)}
+            hint={
+              balance.data && balance.data.claimable !== '0' ? (
+                <LinkButton href="/wallet" variant="secondary" small>
+                  Withdraw
+                </LinkButton>
+              ) : undefined
+            }
+          />
         </div>
       )}
-      {!!tasks.data?.length && <Card title="Milestones you confirm"><TaskList /></Card>}
+      {!!tasks.data?.length && (
+        <Card title="Milestones you confirm">
+          <TaskList />
+        </Card>
+      )}
       <RecentTrades role={side === 'buyer' ? 'BUYER' : 'SUPPLIER'} />
     </div>
   );
@@ -70,14 +128,43 @@ export default function Dashboard() {
   const view = chosen ?? available[0]?.value;
   return (
     <>
-      <PageHeader title={`Welcome, ${me.business?.name ?? me.displayName ?? 'new member'}`} action={view === 'supplier' ? <LinkButton href="/listings">Add a listing</LinkButton> : view === 'buyer' ? <LinkButton href="/discover">Find products</LinkButton> : undefined} />
-      {!view && <EmptyState title="Set up your business to start trading" action={<LinkButton href="/onboarding">Create business profile</LinkButton>}>Partners see your profile when you request or offer a trade.</EmptyState>}
+      <PageHeader
+        title={`Welcome, ${me.business?.name ?? me.displayName ?? 'new member'}`}
+        action={
+          view === 'supplier' ? (
+            <LinkButton href="/listings">Add a listing</LinkButton>
+          ) : view === 'buyer' ? (
+            <LinkButton href="/discover">Find products</LinkButton>
+          ) : undefined
+        }
+      />
+      {!view && (
+        <EmptyState
+          title="Set up your business to start trading"
+          action={<LinkButton href="/onboarding">Create business profile</LinkButton>}
+        >
+          Partners see your profile when you request or offer a trade.
+        </EmptyState>
+      )}
       {available.length > 1 && <Tabs value={view!} onChange={setChosen} items={available} />}
       {view === 'buyer' && <Trading side="buyer" />}
       {view === 'supplier' && <Trading side="supplier" />}
-      {view === 'verifier' && <Card title="Assigned inspections"><TaskList /></Card>}
-      {view === 'arbitrator' && <Card title="Disputes assigned to you"><DisputeTable scope="assigned" empty="No disputes are assigned to you" /></Card>}
-      {view === 'admin' && <Card title="Administration"><p className="mb-4 text-muted">Review businesses, check contract health and assign arbitrators.</p><LinkButton href="/admin">Open administration</LinkButton></Card>}
+      {view === 'verifier' && (
+        <Card title="Assigned inspections">
+          <TaskList />
+        </Card>
+      )}
+      {view === 'arbitrator' && (
+        <Card title="Disputes assigned to you">
+          <DisputeTable scope="assigned" empty="No disputes are assigned to you" />
+        </Card>
+      )}
+      {view === 'admin' && (
+        <Card title="Administration">
+          <p className="mb-4 text-muted">Review businesses, check contract health and assign arbitrators.</p>
+          <LinkButton href="/admin">Open administration</LinkButton>
+        </Card>
+      )}
     </>
   );
 }

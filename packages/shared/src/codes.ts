@@ -21,7 +21,5 @@ export const ROLE_NAMES = [
 export type RoleName = (typeof ROLE_NAMES)[number];
 
 /** Same order as the Solidity enum `EscrowStatus`. */
-export const ESCROW_STATUS = [
-  'NONE', 'ACTIVE', 'DISPUTED', 'COMPLETED', 'REFUNDED', 'SETTLED', 'CANCELLED',
-] as const;
+export const ESCROW_STATUS = ['NONE', 'ACTIVE', 'DISPUTED', 'COMPLETED', 'REFUNDED', 'SETTLED', 'CANCELLED'] as const;
 export type EscrowStatusName = (typeof ESCROW_STATUS)[number];

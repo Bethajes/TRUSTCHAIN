@@ -111,5 +111,4 @@ export class ChainService {
       args: [id as Hex],
     });
   }
-
 }

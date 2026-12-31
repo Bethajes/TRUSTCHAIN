@@ -11,8 +11,7 @@ import { errorMessage } from './errors';
 import { same } from './format';
 import type { SupportedChainId } from './wagmi';
 
-export const useAppConfig = () =>
-  useQuery({ queryKey: ['config'], queryFn: () => api.get<AppConfig>('/config'), staleTime: 60_000 });
+export const useAppConfig = () => useQuery({ queryKey: ['config'], queryFn: () => api.get<AppConfig>('/config'), staleTime: 60_000 });
 
 /** null means "signed out"; undefined means "not known yet". */
 export const useMe = () =>
@@ -26,8 +25,7 @@ export const useMe = () =>
     staleTime: 30_000,
   });
 
-export const useDirectory = () =>
-  useQuery({ queryKey: ['directory'], queryFn: () => api.get<Directory>('/directory'), staleTime: 60_000 });
+export const useDirectory = () => useQuery({ queryKey: ['directory'], queryFn: () => api.get<Directory>('/directory'), staleTime: 60_000 });
 
 /** Sign-In with Ethereum for the connected wallet. */
 export function useSignIn() {

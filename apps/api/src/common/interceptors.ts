@@ -92,9 +92,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
       }),
       // A failed request may be retried with the same key.
       catchError((error) =>
-        from(this.prisma.idempotencyKey.deleteMany({ where: { userId, key } })).pipe(
-          switchMap(() => throwError(() => error)),
-        ),
+        from(this.prisma.idempotencyKey.deleteMany({ where: { userId, key } })).pipe(switchMap(() => throwError(() => error))),
       ),
     );
   }

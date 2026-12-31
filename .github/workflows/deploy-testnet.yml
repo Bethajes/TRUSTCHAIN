@@ -1,0 +1,39 @@
+# Deploys the contracts to Base Sepolia. Started by hand only.
+# Needs the environment "base-sepolia" with the secrets DEPLOYER_PRIVATE_KEY and BASE_SEPOLIA_RPC_URL, the optional
+# secret ETHERSCAN_API_KEY, and the variables ADMIN_ADDRESS and FEE_RECIPIENT. Add required reviewers to it.
+name: Deploy contracts to Base Sepolia
+on: workflow_dispatch
+permissions: { contents: read }
+concurrency: deploy-testnet
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: base-sepolia
+    defaults: { run: { working-directory: contracts } }
+    env:
+      BASE_SEPOLIA_RPC_URL: ${{ secrets.BASE_SEPOLIA_RPC_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - uses: foundry-rs/foundry-toolchain@v1
+        with: { version: v1.5.1 }
+      - run: pnpm install --frozen-lockfile
+      - run: forge test
+      - name: Check the network
+        run: test "$(cast chain-id --rpc-url "$BASE_SEPOLIA_RPC_URL")" = 84532
+      - name: Deploy
+        env:
+          DEPLOYER_PRIVATE_KEY: ${{ secrets.DEPLOYER_PRIVATE_KEY }}
+          ETHERSCAN_API_KEY: ${{ secrets.ETHERSCAN_API_KEY }}
+          ADMIN_ADDRESS: ${{ vars.ADMIN_ADDRESS }}
+          FEE_RECIPIENT: ${{ vars.FEE_RECIPIENT }}
+        run: |
+          [ -n "$ADMIN_ADDRESS" ] || unset ADMIN_ADDRESS
+          [ -n "$FEE_RECIPIENT" ] || unset FEE_RECIPIENT
+          forge script script/Deploy.s.sol --rpc-url base_sepolia --broadcast --slow --private-key "$DEPLOYER_PRIVATE_KEY" ${ETHERSCAN_API_KEY:+--verify}
+      - uses: actions/upload-artifact@v4
+        with: { name: deployment-84532, path: contracts/deployments/84532.json }

@@ -1,7 +1,10 @@
 import { expect, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { RPC, accountOf, installWallet, signIn } from './wallet';
 
-export interface User { page: Page; context: BrowserContext }
+export interface User {
+  page: Page;
+  context: BrowserContext;
+}
 
 export async function user(browser: Browser, index: number, options: Parameters<Browser['newContext']>[0] = {}): Promise<User> {
   const context = await browser.newContext(options);
@@ -12,7 +15,11 @@ export async function user(browser: Browser, index: number, options: Parameters<
 }
 
 export const rpc = async (method: string, params: unknown[] = []) => {
-  const res = await fetch(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+  const res = await fetch(RPC, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+  });
   return (await res.json()).result;
 };
 
@@ -32,8 +39,14 @@ export async function createListing(page: Page, name: string) {
   await page.getByRole('button', { name: 'Add listing' }).first().click();
   const form = page.getByRole('dialog');
   const values: [string, string][] = [
-    ['Product name', name], ['Grade', 'Grade 1'], ['Origin code', 'ET-SIDAMA'], ['Product code', 'COFFEE-ARABICA'], ['Price per kg', '6.00'],
-    ['Minimum order', '100'], ['Available', '50000'], ['Description', 'Washed arabica for the end-to-end test.'],
+    ['Product name', name],
+    ['Grade', 'Grade 1'],
+    ['Origin code', 'ET-SIDAMA'],
+    ['Product code', 'COFFEE-ARABICA'],
+    ['Price per kg', '6.00'],
+    ['Minimum order', '100'],
+    ['Available', '50000'],
+    ['Description', 'Washed arabica for the end-to-end test.'],
   ];
   for (const [label, value] of values) await form.getByLabel(label).fill(value);
   await form.getByLabel('Origin', { exact: true }).fill('Sidama, Ethiopia');
@@ -42,7 +55,12 @@ export async function createListing(page: Page, name: string) {
 }
 
 /** Negotiates through both browsers and stops at the requested point. Returns the path of the trade page. */
-export async function trade(buyer: Page, supplier: Page, product: string, options: { objectDays?: string; until: 'signed' | 'registered' | 'funded' }) {
+export async function trade(
+  buyer: Page,
+  supplier: Page,
+  product: string,
+  options: { objectDays?: string; until: 'signed' | 'registered' | 'funded' },
+) {
   await buyer.goto('/discover');
   await buyer.getByLabel('Search').fill(product);
   await buyer.getByRole('link', { name: product }).click();

@@ -27,9 +27,7 @@ export const ROLES = 'roles';
 export const Public = () => SetMetadata(PUBLIC, true);
 /** Requires an on-chain protocol role, as mirrored by the indexer. */
 export const RequireRole = (...roles: RoleName[]) => SetMetadata(ROLES, roles);
-export const CurrentUser = createParamDecorator(
-  (_: unknown, ctx: ExecutionContext) => ctx.switchToHttp().getRequest<AppRequest>().user,
-);
+export const CurrentUser = createParamDecorator((_: unknown, ctx: ExecutionContext) => ctx.switchToHttp().getRequest<AppRequest>().user);
 
 /** Serialises BigInt and Decimal as strings, so amounts never lose precision in JSON. */
 export function installJsonSerializers() {

@@ -18,9 +18,7 @@ export const offerBody = z.object({
   fundingDeadline: z.iso.datetime(),
   arbitrator: zAddress.nullable().default(null),
   milestones: z
-    .array(
-      z.object({ kind: zCode, title: zText(120), attestor: zAddress, amount: zAmount, deadline: z.iso.datetime() }),
-    )
+    .array(z.object({ kind: zCode, title: zText(120), attestor: zAddress, amount: zAmount, deadline: z.iso.datetime() }))
     .min(1)
     .max(16),
   message: z.string().trim().max(2000).default(''),
@@ -30,14 +28,29 @@ export type OfferBody = z.infer<typeof offerBody>;
 export type OfferTerms = Omit<OfferBody, 'message'>;
 
 export const acceptBody = z.object({ version: z.number().int().positive() });
-export const signatureBody = z.object({ signature: z.string().regex(/^0x[0-9a-fA-F]+$/).max(20_000) });
+export const signatureBody = z.object({
+  signature: z
+    .string()
+    .regex(/^0x[0-9a-fA-F]+$/)
+    .max(20_000),
+});
 
 export const listQuery = pageQuery.extend({
   role: z.enum(['BUYER', 'SUPPLIER', 'ATTESTOR', 'ARBITRATOR']).optional(),
   status: z
     .enum([
-      'REQUESTED', 'NEGOTIATING', 'AWAITING_SIGNATURES', 'SIGNED', 'AWAITING_FUNDING', 'ACTIVE',
-      'DISPUTED', 'COMPLETED', 'REFUNDED', 'SETTLED', 'CANCELLED', 'DECLINED',
+      'REQUESTED',
+      'NEGOTIATING',
+      'AWAITING_SIGNATURES',
+      'SIGNED',
+      'AWAITING_FUNDING',
+      'ACTIVE',
+      'DISPUTED',
+      'COMPLETED',
+      'REFUNDED',
+      'SETTLED',
+      'CANCELLED',
+      'DECLINED',
     ])
     .optional(),
 });

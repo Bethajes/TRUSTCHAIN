@@ -64,7 +64,8 @@ export class AppConfig {
   ) {}
 
   static load(source: NodeJS.ProcessEnv = process.env): AppConfig {
-    const parsed = schema.safeParse(source);
+    // An empty line in an env file means "not set".
+    const parsed = schema.safeParse(Object.fromEntries(Object.entries(source).filter(([, v]) => v !== '')));
     if (!parsed.success) throw new Error(`Invalid configuration:\n${z.prettifyError(parsed.error)}`);
     const file = parsed.data.DEPLOYMENT_FILE;
     if (!existsSync(file)) throw new Error(`DEPLOYMENT_FILE not found: ${file}. Deploy the contracts first.`);

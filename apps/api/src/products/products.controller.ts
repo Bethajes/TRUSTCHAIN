@@ -14,9 +14,7 @@ import { ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import { publicBusiness } from '../businesses/businesses.controller.js';
 import { CurrentUser, Public, type AuthUser } from '../common/http.js';
-import {
-  ApiZodBody, ApiZodQuery, paged, pageQuery, skipTake, zAmount, ZBody, zCode, ZQuery, zQuantity, zText,
-} from '../common/zod.js';
+import { ApiZodBody, ApiZodQuery, paged, pageQuery, skipTake, zAmount, ZBody, zCode, ZQuery, zQuantity, zText } from '../common/zod.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { reputationView } from '../reputation/reputation.view.js';

@@ -42,11 +42,7 @@ export class TradesController {
   @ApiZodBody(acceptBody)
   @HttpCode(200)
   @Post(':id/accept')
-  accept(
-    @CurrentUser() user: AuthUser,
-    @Param('id', ParseUUIDPipe) id: string,
-    @ZBody(acceptBody) body: z.infer<typeof acceptBody>,
-  ) {
+  accept(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @ZBody(acceptBody) body: z.infer<typeof acceptBody>) {
     return this.trades.accept(user, id, body.version);
   }
 
@@ -66,11 +62,7 @@ export class TradesController {
   @ApiZodBody(signatureBody)
   @HttpCode(200)
   @Post(':id/signatures')
-  sign(
-    @CurrentUser() user: AuthUser,
-    @Param('id', ParseUUIDPipe) id: string,
-    @ZBody(signatureBody) body: z.infer<typeof signatureBody>,
-  ) {
+  sign(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @ZBody(signatureBody) body: z.infer<typeof signatureBody>) {
     return this.trades.sign(user, id, body.signature as Hex);
   }
 }

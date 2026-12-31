@@ -12,13 +12,17 @@ test.beforeAll(async ({ browser }) => {
   for (const index of [1, 2, 3, 4, 0]) all.push(await user(browser, index));
   [buyer, supplier, verifier, arbitrator, admin] = all.map((u) => u.page) as [Page, Page, Page, Page, Page];
 });
-test.afterAll(async () => { for (const u of all) await u.context.close(); });
+test.afterAll(async () => {
+  for (const u of all) await u.context.close();
+});
 
 test('businesses register, and an administrator verifies one', async () => {
   await createBusiness(buyer, 'Nordic Roasters', 'BUYER');
   await createBusiness(supplier, 'Sidama Growers', 'SUPPLIER');
   await supplier.goto('/settings');
-  await supplier.getByLabel('Document').setInputFiles({ name: 'licence.txt', mimeType: 'text/plain', buffer: Buffer.from('trade licence') });
+  await supplier
+    .getByLabel('Document')
+    .setInputFiles({ name: 'licence.txt', mimeType: 'text/plain', buffer: Buffer.from('trade licence') });
   await supplier.getByRole('button', { name: 'Request verification' }).click();
   await expect(supplier.getByText('Your document is being reviewed.')).toBeVisible();
 
@@ -49,7 +53,10 @@ test('the supplier registers a batch with a certificate', async () => {
   await supplier.getByRole('link', { name: 'E2E-LOT-1' }).click();
   await expect(supplier.getByAltText('QR code for batch E2E-LOT-1')).toBeVisible();
   await supplier.getByRole('button', { name: 'Add document' }).click();
-  await supplier.getByRole('dialog').getByLabel('Document').setInputFiles({ name: 'origin.txt', mimeType: 'text/plain', buffer: Buffer.from('certificate of origin') });
+  await supplier
+    .getByRole('dialog')
+    .getByLabel('Document')
+    .setInputFiles({ name: 'origin.txt', mimeType: 'text/plain', buffer: Buffer.from('certificate of origin') });
   await supplier.getByRole('button', { name: 'Publish document' }).click();
   await confirmed(supplier, 'Add document');
   batchUrl = supplier.url().replace('/batches/', '/verify/');
@@ -140,7 +147,12 @@ test('a dispute freezes the escrow and an arbitrator splits it', async () => {
   await buyer.clock.setSystemTime(Date.now() + (3 * 86_400 + 120) * 1000);
   await buyer.reload();
   // The sign-in lasted 24 hours, so the buyer signs in again.
-  if (await buyer.getByRole('heading', { name: 'Sign in with your wallet' }).isVisible().catch(() => false))
+  if (
+    await buyer
+      .getByRole('heading', { name: 'Sign in with your wallet' })
+      .isVisible()
+      .catch(() => false)
+  )
     await buyer.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
   await buyer.getByRole('button', { name: 'Carry out decision' }).click();
   await expect(buyer.getByText('Settled', { exact: true })).toBeVisible();

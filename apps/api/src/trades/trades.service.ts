@@ -1,10 +1,4 @@
-import {
-  BadRequestException,
-  ConflictException,
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { agreementId, termsTypedData, toCode, tradeAgreementAbi, validateTerms, type Terms } from '@trustchain/shared';
 import { randomBytes, randomInt } from 'node:crypto';
 import { getAddress, hashTypedData, zeroAddress, zeroHash, type Address, type Hex } from 'viem';
@@ -94,8 +88,7 @@ export class TradesService {
   async get(id: string, user: AuthUser) {
     const trade = await this.prisma.tradeAgreement.findUnique({ where: { id }, include });
     const mine = trade?.parties.filter((p) => p.address === user.address) ?? [];
-    if (!trade || (mine.length === 0 && !user.roles.includes('DISPUTE_MANAGER_ROLE')))
-      throw new NotFoundException('Trade not found.');
+    if (!trade || (mine.length === 0 && !user.roles.includes('DISPUTE_MANAGER_ROLE'))) throw new NotFoundException('Trade not found.');
     const pendingEvents = trade.agreementId
       ? await this.prisma.blockchainEvent.findMany({
           where: { projectedAt: null, args: { path: ['id'], equals: trade.agreementId } },
@@ -125,18 +118,19 @@ export class TradesService {
       this.prisma.business.findUnique({ where: { ownerId: user.id } }),
       this.prisma.product.findUnique({ where: { id: body.productId }, include: { business: { include: { owner: true } } } }),
     ]);
-    if (!buyer || (buyer.type !== 'BUYER' && buyer.type !== 'BOTH'))
-      throw new ForbiddenException('Create a buyer business profile first.');
+    if (!buyer || (buyer.type !== 'BUYER' && buyer.type !== 'BOTH')) throw new ForbiddenException('Create a buyer business profile first.');
     if (!product?.active) throw new NotFoundException('This product is no longer listed.');
     if (product.business.ownerId === user.id) throw new BadRequestException('You cannot buy from your own business.');
     if (product.minQuantity.gt(body.quantity))
       throw new BadRequestException(`The minimum order is ${product.minQuantity} ${product.unit}.`);
-    if (product.available.lt(body.quantity))
-      throw new BadRequestException(`Only ${product.available} ${product.unit} are available.`);
+    if (product.available.lt(body.quantity)) throw new BadRequestException(`Only ${product.available} ${product.unit} are available.`);
 
     const trade = await this.prisma.tradeAgreement.create({
       data: {
-        reference: `TC-${new Date().getUTCFullYear()}-${randomInt(36 ** 6).toString(36).toUpperCase().padStart(6, '0')}`,
+        reference: `TC-${new Date().getUTCFullYear()}-${randomInt(36 ** 6)
+          .toString(36)
+          .toUpperCase()
+          .padStart(6, '0')}`,
         productId: product.id,
         buyerId: buyer.id,
         supplierId: product.businessId,
@@ -178,7 +172,13 @@ export class TradesService {
         data: { tradeId: id, version: (last?.version ?? 0) + 1, proposedById: user.id, terms, message },
       });
     });
-    await this.notifyParty(other.userId, trade, `offer:${offer.id}`, 'new offer', `The ${me.role.toLowerCase()} proposed version ${offer.version} of the terms.`);
+    await this.notifyParty(
+      other.userId,
+      trade,
+      `offer:${offer.id}`,
+      'new offer',
+      `The ${me.role.toLowerCase()} proposed version ${offer.version} of the terms.`,
+    );
     return offer;
   }
 
@@ -254,7 +254,13 @@ export class TradesService {
         ],
       });
     });
-    await this.notifyParty(other.userId, trade, `accept:${offer.id}`, 'offer accepted', `The ${me.role.toLowerCase()} accepted version ${offer.version}. Both parties can now sign.`);
+    await this.notifyParty(
+      other.userId,
+      trade,
+      `accept:${offer.id}`,
+      'offer accepted',
+      `The ${me.role.toLowerCase()} accepted version ${offer.version}. Both parties can now sign.`,
+    );
     return this.get(id, user);
   }
 
@@ -320,15 +326,23 @@ export class TradesService {
       return count === 1;
     });
     await this.notifyParty(
-      other.userId, trade, `sign:${trade.agreementId}:${me.role}`, 'terms signed',
-      complete ? 'Both parties signed. The agreement can be registered on-chain.' : `The ${me.role.toLowerCase()} signed. Your signature is needed.`,
+      other.userId,
+      trade,
+      `sign:${trade.agreementId}:${me.role}`,
+      'terms signed',
+      complete
+        ? 'Both parties signed. The agreement can be registered on-chain.'
+        : `The ${me.role.toLowerCase()} signed. Your signature is needed.`,
     );
     return { complete };
   }
 
   // ----------------------------------------------------------------- helpers
 
-  private async checkTerms(terms: OfferTerms, trade: { parties: { address: string; role: string }[]; product: { available: Prisma.Decimal } }) {
+  private async checkTerms(
+    terms: OfferTerms,
+    trade: { parties: { address: string; role: string }[]; product: { available: Prisma.Decimal } },
+  ) {
     const buyer = trade.parties.find((p) => p.role === 'BUYER')!.address;
     const supplier = trade.parties.find((p) => p.role === 'SUPPLIER')!.address;
     if (Number(terms.quantity) <= 0) throw new BadRequestException('The quantity must be above zero.');
@@ -342,10 +356,7 @@ export class TradesService {
       if (!arbitrator?.active) throw new BadRequestException('Choose an accredited arbitrator.');
     }
     const now = await this.chain.now();
-    const errors = validateTerms(
-      this.toTerms(terms, buyer, supplier, { now, feeBps: 0, documentHash: zeroHash, salt: zeroHash }),
-      now,
-    );
+    const errors = validateTerms(this.toTerms(terms, buyer, supplier, { now, feeBps: 0, documentHash: zeroHash, salt: zeroHash }), now);
     if (errors.length) throw new BadRequestException({ message: errors.join(' '), details: errors });
     return { attestors };
   }
@@ -392,7 +403,13 @@ export class TradesService {
     return terms;
   }
 
-  private async notifyParty(userId: string | null, trade: { id: string; reference: string }, dedupeKey: string, what: string, body: string) {
+  private async notifyParty(
+    userId: string | null,
+    trade: { id: string; reference: string },
+    dedupeKey: string,
+    what: string,
+    body: string,
+  ) {
     if (userId)
       await this.notifications.notifyUsers([userId], {
         title: `${trade.reference}: ${what}`,

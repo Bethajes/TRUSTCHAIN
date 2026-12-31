@@ -36,9 +36,16 @@ describe('disputes and refunds', () => {
   it('follows a dispute through appeal to execution', async () => {
     const { tradeId, id } = await fundedTrade(h, c);
     const statement = await c.buyer.upload('statement.txt', 'Moisture above limit', 'PRIVATE', tradeId);
-    await c.buyer.write(h.d.disputeResolution, disputeResolutionAbi, 'openDispute', [id, statement.contentHash, `trustchain:file:${statement.id}`]);
+    await c.buyer.write(h.d.disputeResolution, disputeResolutionAbi, 'openDispute', [
+      id,
+      statement.contentHash,
+      `trustchain:file:${statement.id}`,
+    ]);
     await h.tick();
-    expect((await c.arbitrator.get('/disputes?scope=assigned')).items[0]).toMatchObject({ status: 'OPEN', arbitrator: c.arbitrator.address });
+    expect((await c.arbitrator.get('/disputes?scope=assigned')).items[0]).toMatchObject({
+      status: 'OPEN',
+      arbitrator: c.arbitrator.address,
+    });
     expect((await c.arbitrator.get(`/trades/${tradeId}`)).escrow.dispute.evidence).toHaveLength(1);
     expect((await c.stranger.get('/disputes?scope=all')).total).toBe(0);
 
@@ -52,7 +59,12 @@ describe('disputes and refunds', () => {
     await h.tick();
     const trade = await c.buyer.get(`/trades/${tradeId}`);
     expect(trade.status).toBe('SETTLED');
-    expect(trade.escrow).toMatchObject({ locked: '0', refundedToBuyer: usd(30_000), paidToSupplier: usd(30_000), dispute: { status: 'EXECUTED', round: 2 } });
+    expect(trade.escrow).toMatchObject({
+      locked: '0',
+      refundedToBuyer: usd(30_000),
+      paidToSupplier: usd(30_000),
+      dispute: { status: 'EXECUTED', round: 2 },
+    });
     // The second arbitrator gained access when assigned, before ever signing in.
     await second.signIn();
     expect((await second.get(`/trades/${tradeId}`)).myRoles).toEqual(['ARBITRATOR']);
@@ -95,7 +107,12 @@ describe('indexer', () => {
 
   it('survives NUL bytes and unprintable codes in event strings', async () => {
     await c.stranger.write(h.d.productRegistry, productRegistryAbi, 'registerBatch', [
-      'BAD\0REF', `0x${'0'.repeat(64)}`, `0x${'ff'.repeat(32)}`, toCode('ET-X'), EVIDENCE, 'javascript:alert(1)\0',
+      'BAD\0REF',
+      `0x${'0'.repeat(64)}`,
+      `0x${'ff'.repeat(32)}`,
+      toCode('ET-X'),
+      EVIDENCE,
+      'javascript:alert(1)\0',
     ]);
     await h.tick();
     const { items } = await c.stranger.get('/verification/batches');

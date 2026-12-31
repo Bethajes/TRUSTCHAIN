@@ -25,7 +25,9 @@ export class VerificationController {
       include: {
         trade: {
           select: {
-            id: true, reference: true, agreementId: true,
+            id: true,
+            reference: true,
+            agreementId: true,
             product: { select: { name: true } },
             supplier: { select: { name: true } },
             buyer: { select: { name: true } },
@@ -86,7 +88,8 @@ export class VerificationController {
     });
     if (!batch) throw new NotFoundException('No confirmed batch has this id.');
     const people = [
-      batch.supplier, batch.custodian,
+      batch.supplier,
+      batch.custodian,
       ...batch.documents.map((d) => d.addedBy),
       ...batch.custody.flatMap((c) => [c.from, c.to]),
     ];

@@ -24,7 +24,10 @@ interface SigningData {
 export function reviveTerms(t: SigningData['terms']): Terms {
   const big = (v: unknown) => BigInt(v as string);
   return {
-    ...t, totalAmount: big(t.totalAmount), fundingDeadline: big(t.fundingDeadline), signatureDeadline: big(t.signatureDeadline),
+    ...t,
+    totalAmount: big(t.totalAmount),
+    fundingDeadline: big(t.fundingDeadline),
+    signatureDeadline: big(t.signatureDeadline),
     milestones: t.milestones.map((m) => ({ ...m, amount: big(m.amount), deadline: big(m.deadline) })),
   } as unknown as Terms;
 }
@@ -41,26 +44,79 @@ export function Negotiation({ trade, me }: { trade: Trade; me: Me }) {
   const open = trade.status === 'REQUESTED' || trade.status === 'NEGOTIATING';
   const mine = offer && same(offer.proposedBy.address, me.address);
 
-  if (editing) return <Card title={offer ? 'Counter-offer' : 'Propose terms'}><OfferForm trade={trade} onDone={() => { setEditing(false); void refresh(); }} /></Card>;
+  if (editing)
+    return (
+      <Card title={offer ? 'Counter-offer' : 'Propose terms'}>
+        <OfferForm
+          trade={trade}
+          onDone={() => {
+            setEditing(false);
+            void refresh();
+          }}
+        />
+      </Card>
+    );
   return (
-    <Card title={offer ? `Offer, version ${offer.version}` : 'Trade request'} action={offer && open && <Badge tone={mine ? 'neutral' : 'warn'}>{mine ? 'Waiting for the other party' : 'Your answer is needed'}</Badge>}>
+    <Card
+      title={offer ? `Offer, version ${offer.version}` : 'Trade request'}
+      action={
+        offer && open && <Badge tone={mine ? 'neutral' : 'warn'}>{mine ? 'Waiting for the other party' : 'Your answer is needed'}</Badge>
+      }
+    >
       {offer ? (
         <>
-          <p className="mb-4 text-sm text-muted">Proposed by {nameOf(offer.proposedBy.address)} on {dateTime(offer.createdAt)}</p>
+          <p className="mb-4 text-sm text-muted">
+            Proposed by {nameOf(offer.proposedBy.address)} on {dateTime(offer.createdAt)}
+          </p>
           <TermsView trade={trade} offer={offer} />
         </>
       ) : (
-        <p className="text-muted">{trade.message ? <span className="whitespace-pre-line text-ink">{trade.message}</span> : 'The buyer added no message.'}</p>
+        <p className="text-muted">
+          {trade.message ? <span className="whitespace-pre-line text-ink">{trade.message}</span> : 'The buyer added no message.'}
+        </p>
       )}
       {open && principal && (
         <div className="mt-6 flex flex-wrap gap-3">
-          {offer && !mine && <Button busy={busy} onClick={() => run(async () => { await api.post(`/trades/${trade.id}/accept`, { version: offer.version }); await refresh(); }, 'Offer accepted')}>Accept offer</Button>}
-          <Button variant={offer ? 'secondary' : 'primary'} onClick={() => setEditing(true)}>{offer ? (mine ? 'Change my offer' : 'Counter-offer') : 'Propose terms'}</Button>
-          <Button variant="ghost" onClick={() => setClosing(true)}>{trade.myRoles.includes('SUPPLIER') ? 'Decline' : 'Cancel request'}</Button>
+          {offer && !mine && (
+            <Button
+              busy={busy}
+              onClick={() =>
+                run(async () => {
+                  await api.post(`/trades/${trade.id}/accept`, { version: offer.version });
+                  await refresh();
+                }, 'Offer accepted')
+              }
+            >
+              Accept offer
+            </Button>
+          )}
+          <Button variant={offer ? 'secondary' : 'primary'} onClick={() => setEditing(true)}>
+            {offer ? (mine ? 'Change my offer' : 'Counter-offer') : 'Propose terms'}
+          </Button>
+          <Button variant="ghost" onClick={() => setClosing(true)}>
+            {trade.myRoles.includes('SUPPLIER') ? 'Decline' : 'Cancel request'}
+          </Button>
         </div>
       )}
-      <Dialog open={closing} onOpenChange={setClosing} title="End this negotiation?" description="The other party is told, and this trade cannot be reopened.">
-        <Button variant="danger" busy={busy} onClick={() => run(async () => { await api.post(`/trades/${trade.id}/close`); setClosing(false); await refresh(); }, 'Negotiation ended')}>End negotiation</Button>
+      <Dialog
+        open={closing}
+        onOpenChange={setClosing}
+        title="End this negotiation?"
+        description="The other party is told, and this trade cannot be reopened."
+      >
+        <Button
+          variant="danger"
+          busy={busy}
+          onClick={() =>
+            run(async () => {
+              await api.post(`/trades/${trade.id}/close`);
+              setClosing(false);
+              await refresh();
+            }, 'Negotiation ended')
+          }
+        >
+          End negotiation
+        </Button>
       </Dialog>
     </Card>
   );
@@ -95,27 +151,69 @@ export function Signing({ trade, me }: { trade: Trade; me: Me }) {
   const register = () =>
     run(async () => {
       const { data, terms } = await load();
-      await send({ label: 'Register agreement', address: config!.tradeAgreement, abi: tradeAgreementAbi, functionName: 'createAgreement', args: [terms, data.buyerSignature, data.supplierSignature], tradeId: trade.id });
+      await send({
+        label: 'Register agreement',
+        address: config!.tradeAgreement,
+        abi: tradeAgreementAbi,
+        functionName: 'createAgreement',
+        args: [terms, data.buyerSignature, data.supplierSignature],
+        tradeId: trade.id,
+      });
     });
 
-  if (editing) return <Card title="New offer"><OfferForm trade={trade} onDone={() => { setEditing(false); void client.invalidateQueries({ queryKey: ['trade', trade.id] }); }} /></Card>;
+  if (editing)
+    return (
+      <Card title="New offer">
+        <OfferForm
+          trade={trade}
+          onDone={() => {
+            setEditing(false);
+            void client.invalidateQueries({ queryKey: ['trade', trade.id] });
+          }}
+        />
+      </Card>
+    );
   return (
     <Card title={trade.status === 'SIGNED' ? 'Register the agreement' : 'Sign the agreement'}>
       <ul className="mb-5 space-y-2">
         {parties.map((p) => (
           <li key={p.role} className="flex items-center gap-2">
-            <span className={`grid size-5 place-items-center rounded-full ${p.signedAt ? 'bg-good text-ground' : 'border border-line'}`}>{p.signedAt && <Check className="size-3.5" strokeWidth={3} aria-hidden />}</span>
-            {p.role === 'BUYER' ? trade.buyer.name : trade.supplier.name}<span className="text-sm text-muted">{p.signedAt ? `signed ${dateTime(p.signedAt)}` : 'not signed yet'}</span>
+            <span className={`grid size-5 place-items-center rounded-full ${p.signedAt ? 'bg-good text-ground' : 'border border-line'}`}>
+              {p.signedAt && <Check className="size-3.5" strokeWidth={3} aria-hidden />}
+            </span>
+            {p.role === 'BUYER' ? trade.buyer.name : trade.supplier.name}
+            <span className="text-sm text-muted">{p.signedAt ? `signed ${dateTime(p.signedAt)}` : 'not signed yet'}</span>
           </li>
         ))}
       </ul>
       {expired ? (
-        <><p className="mb-4 text-warn">The signing deadline has passed, so these terms can no longer be used.</p>{mine && <Button onClick={() => setEditing(true)}>Send a new offer</Button>}</>
+        <>
+          <p className="mb-4 text-warn">The signing deadline has passed, so these terms can no longer be used.</p>
+          {mine && <Button onClick={() => setEditing(true)}>Send a new offer</Button>}
+        </>
       ) : trade.status === 'SIGNED' ? (
-        <><p className="mb-4 text-muted">Both signatures are ready. One transaction records the agreement on-chain. Either party can send it.</p>{mine && <Button busy={busy} onClick={register}>Register on-chain</Button>}</>
+        <>
+          <p className="mb-4 text-muted">
+            Both signatures are ready. One transaction records the agreement on-chain. Either party can send it.
+          </p>
+          {mine && (
+            <Button busy={busy} onClick={register}>
+              Register on-chain
+            </Button>
+          )}
+        </>
       ) : mine && !mine.signedAt ? (
-        <><p className="mb-4 text-muted">Read the terms below first. Your signature binds you to them once both parties have signed. It costs no gas.</p><Button busy={busy} onClick={sign}>Sign terms</Button></>
-      ) : <p className="text-muted">Waiting for the other signature.</p>}
+        <>
+          <p className="mb-4 text-muted">
+            Read the terms below first. Your signature binds you to them once both parties have signed. It costs no gas.
+          </p>
+          <Button busy={busy} onClick={sign}>
+            Sign terms
+          </Button>
+        </>
+      ) : (
+        <p className="text-muted">Waiting for the other signature.</p>
+      )}
     </Card>
   );
 }

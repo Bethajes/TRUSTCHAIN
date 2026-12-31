@@ -158,14 +158,29 @@ describe('complete trade', () => {
     const meta = await c.supplier.upload('batch.json', '{"altitude":"1900 m"}', 'PUBLIC');
     expect((await fetch(`${h.url}/api/v1/ipfs/${doc.cid}`)).headers.get('content-disposition')).toMatch(/attachment/);
     await c.supplier.write(h.d.productRegistry, productRegistryAbi, 'registerBatch', [
-      'SID-001', id, toCode('COFFEE-ARABICA'), toCode('ET-SIDAMA'), meta.contentHash, `ipfs://${meta.cid}`,
+      'SID-001',
+      id,
+      toCode('COFFEE-ARABICA'),
+      toCode('ET-SIDAMA'),
+      meta.contentHash,
+      `ipfs://${meta.cid}`,
     ]);
     await h.tick();
     const batchId = (await c.supplier.get('/verification/batches')).items[0].batchId as Hex;
-    await c.supplier.write(h.d.productRegistry, productRegistryAbi, 'addDocument', [batchId, doc.contentHash, toCode('ORIGIN_CERT'), `ipfs://${doc.cid}`]);
+    await c.supplier.write(h.d.productRegistry, productRegistryAbi, 'addDocument', [
+      batchId,
+      doc.contentHash,
+      toCode('ORIGIN_CERT'),
+      `ipfs://${doc.cid}`,
+    ]);
 
     // Shipment events are off-chain and limited to the parties.
-    await c.supplier.call('PUT', `/trades/${tradeId}/shipment`, { carrier: 'ESL', trackingRef: 'ESL-1', origin: 'Hawassa', destination: 'Gothenburg' });
+    await c.supplier.call('PUT', `/trades/${tradeId}/shipment`, {
+      carrier: 'ESL',
+      trackingRef: 'ESL-1',
+      origin: 'Hawassa',
+      destination: 'Gothenburg',
+    });
     const event = { status: 'IN_TRANSIT', location: 'Modjo dry port', occurredAt: new Date().toISOString() };
     expect((await c.buyer.request('POST', `/trades/${tradeId}/shipment/events`, event)).status).toBe(403);
     await c.supplier.post(`/trades/${tradeId}/shipment/events`, event);
@@ -180,7 +195,12 @@ describe('complete trade', () => {
     expect((await fetch(`${h.url}/api/v1/files/${report.id}`, { headers: { cookie: c.buyer.cookie } })).status).toBe(200);
     expect((await c.stranger.request('GET', `/files/${report.id}`)).status).toBe(403);
     await attest(h, c.verifier, id, 1, report.contentHash);
-    await c.verifier.write(h.d.productRegistry, productRegistryAbi, 'attestInspection', [batchId, true, doc.contentHash, `ipfs://${doc.cid}`]);
+    await c.verifier.write(h.d.productRegistry, productRegistryAbi, 'attestInspection', [
+      batchId,
+      true,
+      doc.contentHash,
+      `ipfs://${doc.cid}`,
+    ]);
     await h.warp(86_400);
     await c.stranger.write(h.d.tradeEscrow, tradeEscrowAbi, 'release', [id]);
     await h.tick();
@@ -198,7 +218,11 @@ describe('complete trade', () => {
     await h.tick();
     expect((await c.supplier.get('/escrow/balance')).claimable).toBe('0');
     expect(await c.stranger.get(`/reputation/${c.supplier.address}`)).toMatchObject({
-      completed: 1, averageRating: 5, uniqueCounterparties: 1, volume: usd(60_000), completionRate: 100,
+      completed: 1,
+      averageRating: 5,
+      uniqueCounterparties: 1,
+      volume: usd(60_000),
+      completionRate: 100,
     });
     const kinds = (await c.supplier.get('/escrow/transactions')).items.map((t: any) => t.kind);
     expect(kinds).toEqual(['WITHDRAWAL', 'RELEASE', 'RELEASE']);
@@ -220,7 +244,11 @@ describe('complete trade', () => {
     const { foundry } = await import('viem/chains');
     const wallet = createWalletClient({ account: c.buyer.account, chain: foundry, transport: http(h.rpc) });
     const hash = await wallet.writeContract({
-      address: h.d.tradeEscrow, abi: tradeEscrowAbi, functionName: 'release', args: [keccak256('0x01')], gas: 200_000n,
+      address: h.d.tradeEscrow,
+      abi: tradeEscrowAbi,
+      functionName: 'release',
+      args: [keccak256('0x01')],
+      gas: 200_000n,
     });
     await h.chain.waitForTransactionReceipt({ hash });
     await c.buyer.post('/transactions', { hash, action: 'release' });

@@ -45,8 +45,16 @@ process.on('SIGTERM', () => stop(0));
 function run(name, command, args, options) {
   const child = spawn(command, args, { stdio: ['ignore', 'inherit', 'inherit'], ...options });
   children.push(child);
-  child.on('error', (e) => { console.error(`${name}: ${e.message}`); stop(1); });
-  child.on('exit', (code) => { if (!stopping) { console.error(`${name} stopped (${code})`); stop(1); } });
+  child.on('error', (e) => {
+    console.error(`${name}: ${e.message}`);
+    stop(1);
+  });
+  child.on('exit', (code) => {
+    if (!stopping) {
+      console.error(`${name} stopped (${code})`);
+      stop(1);
+    }
+  });
   return child;
 }
 async function waitFor(name, check, seconds = 90) {
@@ -57,7 +65,8 @@ async function waitFor(name, check, seconds = 90) {
   throw new Error(`${name} did not start in ${seconds} seconds`);
 }
 const ok = (url, init) => fetch(url, init).then((r) => r.ok);
-const chainAnswers = () => ok(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"jsonrpc":"2.0","id":1,"method":"eth_chainId"}' });
+const chainAnswers = () =>
+  ok(RPC, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"jsonrpc":"2.0","id":1,"method":"eth_chainId"}' });
 
 async function resetDatabase() {
   const { Client } = (await import('pg')).default;
@@ -82,7 +91,9 @@ try {
   rmSync(dataDir, { recursive: true, force: true });
   mkdirSync(dataDir, { recursive: true });
   execFileSync('forge', ['script', 'script/Deploy.s.sol', '--rpc-url', RPC, '--broadcast', '--private-key', DEPLOYER_KEY, '--offline'], {
-    cwd: contractsDir, env: { ...process.env, DEPLOYMENT_NAME: dbName }, stdio: 'pipe',
+    cwd: contractsDir,
+    env: { ...process.env, DEPLOYMENT_NAME: dbName },
+    stdio: 'pipe',
   });
   await resetDatabase();
   execFileSync('npx', ['prisma', 'migrate', 'deploy'], { cwd: apiDir, env: { ...process.env, DATABASE_URL: dbUrl.href }, stdio: 'pipe' });
@@ -90,9 +101,19 @@ try {
   run('api', 'node', ['dist/main.js'], {
     cwd: apiDir,
     env: {
-      ...process.env, NODE_ENV: 'development', LOG_LEVEL: process.env.LOG_LEVEL ?? 'warn', PORT: '4000', DATABASE_URL: dbUrl.href, WEB_ORIGIN: WEB, RPC_URL: RPC,
-      DEPLOYMENT_FILE: join(contractsDir, 'deployments', `${dbName}.json`), DATA_DIR: dataDir, INDEXER_POLL_MS: '500', TRUST_PROXY: '1',
-      FILE_ENCRYPTION_KEY: '11'.repeat(32), RATE_LIMIT_PER_MINUTE: '5000',
+      ...process.env,
+      NODE_ENV: 'development',
+      LOG_LEVEL: process.env.LOG_LEVEL ?? 'warn',
+      PORT: '4000',
+      DATABASE_URL: dbUrl.href,
+      WEB_ORIGIN: WEB,
+      RPC_URL: RPC,
+      DEPLOYMENT_FILE: join(contractsDir, 'deployments', `${dbName}.json`),
+      DATA_DIR: dataDir,
+      INDEXER_POLL_MS: '500',
+      TRUST_PROXY: '1',
+      FILE_ENCRYPTION_KEY: '11'.repeat(32),
+      RATE_LIMIT_PER_MINUTE: '5000',
     },
   });
   await waitFor('API', () => ok(`${API}/api/v1/health/ready`));

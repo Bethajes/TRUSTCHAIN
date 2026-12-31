@@ -17,17 +17,26 @@ export default function VerifyPage() {
   return (
     <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <PageHeader title="Provenance record" />
-      <QueryState query={batch}>{(b) => (
-        <div className="grid gap-6 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_380px]">
-          <ProvenanceRecord batch={b} />
-          <div className="space-y-6">
-            <DocumentCheck batch={b} />
-            <Card title="What this record proves">
-              <dl className="space-y-3">{LIMITS.map(([k, v]) => <div key={k}><dt className="font-medium">{k}</dt><dd className="text-[15px] text-muted">{v}</dd></div>)}</dl>
-            </Card>
+      <QueryState query={batch}>
+        {(b) => (
+          <div className="grid gap-6 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_380px]">
+            <ProvenanceRecord batch={b} />
+            <div className="space-y-6">
+              <DocumentCheck batch={b} />
+              <Card title="What this record proves">
+                <dl className="space-y-3">
+                  {LIMITS.map(([k, v]) => (
+                    <div key={k}>
+                      <dt className="font-medium">{k}</dt>
+                      <dd className="text-[15px] text-muted">{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </Card>
+            </div>
           </div>
-        </div>
-      )}</QueryState>
+        )}
+      </QueryState>
     </main>
   );
 }

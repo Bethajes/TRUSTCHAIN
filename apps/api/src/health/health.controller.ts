@@ -29,7 +29,10 @@ export class HealthController {
   /** Not ready when the database is down or the indexer has made no progress for two minutes. */
   @Get('ready')
   async ready() {
-    const database = await this.prisma.$queryRaw`SELECT 1`.then(() => true, () => false);
+    const database = await this.prisma.$queryRaw`SELECT 1`.then(
+      () => true,
+      () => false,
+    );
     const { head, indexed, lastSuccessAt } = this.indexer.state;
     const last = lastSuccessAt?.getTime() ?? this.startedAt;
     const indexer = !this.config.env.INDEXER_ENABLED || Date.now() - last < STALE_MS;

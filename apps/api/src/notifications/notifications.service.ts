@@ -21,6 +21,10 @@ export class NotificationsService {
 
   async notifyAddresses(tx: Tx, addresses: string[], n: NewNotification) {
     const users = await tx.user.findMany({ where: { address: { in: addresses } }, select: { id: true } });
-    await this.notifyUsers(users.map((u) => u.id), n, tx);
+    await this.notifyUsers(
+      users.map((u) => u.id),
+      n,
+      tx,
+    );
   }
 }

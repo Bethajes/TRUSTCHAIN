@@ -16,7 +16,9 @@ test.beforeAll(async ({ browser }) => {
   await createListing(supplier, 'Problem Coffee');
   path = await trade(buyer, supplier, 'Problem Coffee', { until: 'registered' });
 });
-test.afterAll(async () => { for (const u of all) await u.context.close(); });
+test.afterAll(async () => {
+  for (const u of all) await u.context.close();
+});
 
 const wallet = (page: Page, change: string) => page.evaluate(`window.testWallet.${change}`);
 
@@ -99,7 +101,19 @@ test('pages fit a phone without sideways scrolling, and the menu works', async (
   const context = await browser.newContext({ viewport: { width: 360, height: 740 }, storageState: await all[0]!.context.storageState() });
   await installWallet(context, accountOf(11));
   const page = await context.newPage();
-  for (const url of ['/', '/discover', '/verify', '/dashboard', '/trades', path, '/wallet', '/analytics', '/settings', '/batches', '/notifications']) {
+  for (const url of [
+    '/',
+    '/discover',
+    '/verify',
+    '/dashboard',
+    '/trades',
+    path,
+    '/wallet',
+    '/analytics',
+    '/settings',
+    '/batches',
+    '/notifications',
+  ]) {
     await page.goto(url);
     await page.waitForLoadState('networkidle');
     const [content, width] = await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth]);

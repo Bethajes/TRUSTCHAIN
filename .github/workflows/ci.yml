@@ -1,0 +1,88 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+concurrency: { group: 'ci-${{ github.ref }}', cancel-in-progress: true }
+permissions: { contents: read }
+env:
+  FOUNDRY_VERSION: v1.5.1
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - uses: foundry-rs/foundry-toolchain@v1
+        with: { version: '${{ env.FOUNDRY_VERSION }}' }
+      - run: pnpm install --frozen-lockfile
+      - run: forge fmt --check
+        working-directory: contracts
+      - run: forge build --sizes --skip test --skip script
+        working-directory: contracts
+      - name: Tests with more fuzz and invariant runs
+        run: forge test
+        working-directory: contracts
+        env: { FOUNDRY_PROFILE: ci }
+      - name: Shared ABIs match the contracts
+        run: pnpm --filter @trustchain/shared generate && git diff --exit-code packages/shared/src/abis.ts
+
+  slither:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - uses: foundry-rs/foundry-toolchain@v1
+        with: { version: '${{ env.FOUNDRY_VERSION }}' }
+      - run: pnpm install --frozen-lockfile
+      - run: pipx install slither-analyzer
+      - run: slither . --filter-paths "node_modules|test|script" --fail-high
+        working-directory: contracts
+
+  app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env: { POSTGRES_USER: trustchain, POSTGRES_PASSWORD: trustchain, POSTGRES_DB: trustchain_test }
+        ports: ['5432:5432']
+        options: --health-cmd "pg_isready -U trustchain" --health-interval 2s --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgresql://trustchain:trustchain@localhost:5432/trustchain_test
+      E2E_DATABASE_URL: postgresql://trustchain:trustchain@localhost:5432/trustchain_e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - uses: foundry-rs/foundry-toolchain@v1
+        with: { version: '${{ env.FOUNDRY_VERSION }}' }
+      - run: pnpm install --frozen-lockfile
+      - run: forge build
+        working-directory: contracts
+      - run: pnpm build
+      - run: pnpm lint && pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm --filter @trustchain/shared --filter @trustchain/api --filter @trustchain/web test
+      - run: pnpm --filter @trustchain/web exec playwright install --with-deps chromium
+      - run: pnpm e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright-report, path: apps/web/playwright-report }
+
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --detach --wait --wait-timeout 300 web
+      - run: curl --fail --silent http://localhost:3000/api/v1/health/ready
+      - if: failure()
+        run: docker compose logs

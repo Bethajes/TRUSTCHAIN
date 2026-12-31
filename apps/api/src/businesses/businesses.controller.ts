@@ -24,14 +24,20 @@ const businessBody = z.object({
   country: z.string().regex(/^[A-Z]{2}$/, 'Use a two-letter country code.'),
   city: zText(80).optional(),
   description: z.string().trim().max(2000).default(''),
-  website: z.url({ protocol: /^https?$/ }).max(200).optional(),
+  website: z
+    .url({ protocol: /^https?$/ })
+    .max(200)
+    .optional(),
   registrationNumber: zText(80).optional(),
   contactEmail: z.email().max(200).optional(),
 });
 const businessPatch = z.object({
   city: zText(80).optional(),
   description: z.string().trim().max(2000).optional(),
-  website: z.url({ protocol: /^https?$/ }).max(200).optional(),
+  website: z
+    .url({ protocol: /^https?$/ })
+    .max(200)
+    .optional(),
   contactEmail: z.email().max(200).optional(),
 });
 const listQuery = pageQuery.extend({
@@ -86,10 +92,7 @@ export class BusinessesController {
 
   @ApiZodBody(verificationBody)
   @Post('me/verifications')
-  async requestVerification(
-    @CurrentUser() user: AuthUser,
-    @ZBody(verificationBody) body: z.infer<typeof verificationBody>,
-  ) {
+  async requestVerification(@CurrentUser() user: AuthUser, @ZBody(verificationBody) body: z.infer<typeof verificationBody>) {
     const file = await this.prisma.storedFile.findFirst({
       where: { id: body.fileId, ownerId: user.id, visibility: 'PRIVATE', tradeId: null },
     });

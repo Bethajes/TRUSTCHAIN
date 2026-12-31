@@ -1,0 +1,69 @@
+# The whole platform on one computer, with a local blockchain. Not for production.
+#
+#   docker compose up --build      then open http://localhost:3000
+#   docker compose down            the blockchain and the database start fresh next time
+name: trustchain
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: trustchain, POSTGRES_PASSWORD: trustchain, POSTGRES_DB: trustchain }
+    ports: ['127.0.0.1:5432:5432']
+    # In memory on purpose: its contents belong to a blockchain that does not survive a restart either.
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck: { test: ['CMD-SHELL', 'pg_isready -U trustchain'], interval: 2s, retries: 30 }
+
+  anvil:
+    image: ghcr.io/foundry-rs/foundry:v1.5.1
+    entrypoint: ['anvil', '--host', '0.0.0.0', '--accounts', '20', '--silent']
+    ports: ['127.0.0.1:8545:8545']
+    healthcheck: { test: ['CMD', 'cast', 'chain-id'], interval: 2s, retries: 30 }
+
+  contracts:
+    build: { context: ., target: contracts }
+    # Anvil's published test key. It holds nothing of value anywhere.
+    command: >
+      forge script script/Deploy.s.sol --rpc-url http://anvil:8545 --broadcast
+      --private-key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80
+    environment: { DEPLOYMENT_NAME: docker }
+    volumes: ['deployments:/app/contracts/deployments']
+    depends_on: { anvil: { condition: service_healthy } }
+
+  ipfs:
+    image: ipfs/kubo:v0.38.1
+    environment: { IPFS_PROFILE: server }
+    healthcheck: { test: ['CMD', 'ipfs', 'id'], interval: 5s, retries: 20 }
+
+  migrate:
+    build: { context: ., target: migrate }
+    environment: { DATABASE_URL: 'postgresql://trustchain:trustchain@postgres:5432/trustchain' }
+    depends_on: { postgres: { condition: service_healthy } }
+
+  api:
+    build: { context: ., target: api }
+    environment:
+      DATABASE_URL: postgresql://trustchain:trustchain@postgres:5432/trustchain
+      WEB_ORIGIN: http://localhost:3000
+      RPC_URL: http://anvil:8545
+      DEPLOYMENT_FILE: /deployments/docker.json
+      INDEXER_POLL_MS: '1000'
+      TRUST_PROXY: '1'
+      STORAGE_DRIVER: kubo
+      IPFS_API_URL: http://ipfs:5001
+      # Local value. Generate your own with: openssl rand -hex 32
+      FILE_ENCRYPTION_KEY: '1111111111111111111111111111111111111111111111111111111111111111'
+    volumes: ['deployments:/deployments:ro']
+    ports: ['127.0.0.1:4000:4000']
+    depends_on:
+      contracts: { condition: service_completed_successfully }
+      migrate: { condition: service_completed_successfully }
+      ipfs: { condition: service_healthy }
+
+  web:
+    build: { context: ., target: web }
+    environment: { API_URL: 'http://api:4000' }
+    ports: ['127.0.0.1:3000:3000']
+    depends_on: { api: { condition: service_healthy } }
+
+volumes:
+  deployments:

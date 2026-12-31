@@ -20,7 +20,14 @@ const buttonClass = (variant: Variant, small?: boolean) =>
   );
 
 export function Button({
-  variant = 'primary', small, busy, className, children, disabled, type = 'button', ...props
+  variant = 'primary',
+  small,
+  busy,
+  className,
+  children,
+  disabled,
+  type = 'button',
+  ...props
 }: ComponentProps<'button'> & { variant?: Variant; small?: boolean; busy?: boolean }) {
   return (
     <button type={type} className={cn(buttonClass(variant, small), className)} disabled={disabled || busy} aria-busy={busy} {...props}>
@@ -31,12 +38,25 @@ export function Button({
 }
 
 export function LinkButton({
-  variant = 'primary', small, className, ...props
+  variant = 'primary',
+  small,
+  className,
+  ...props
 }: ComponentProps<typeof Link> & { variant?: Variant; small?: boolean }) {
   return <Link className={cn(buttonClass(variant, small), className)} {...props} />;
 }
 
-export function Card({ title, action, className, children }: { title?: ReactNode; action?: ReactNode; className?: string; children: ReactNode }) {
+export function Card({
+  title,
+  action,
+  className,
+  children,
+}: {
+  title?: ReactNode;
+  action?: ReactNode;
+  className?: string;
+  children: ReactNode;
+}) {
   return (
     <section className={cn('min-w-0 rounded-xl border border-line bg-panel p-5', className)}>
       {(title || action) && (
@@ -60,14 +80,40 @@ const tones = {
 };
 export type Tone = keyof typeof tones;
 export function Badge({ tone = 'neutral', children }: { tone?: Tone; children: ReactNode }) {
-  return <span className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-[13px] font-medium', tones[tone])}>{children}</span>;
+  return (
+    <span className={cn('inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-[13px] font-medium', tones[tone])}>
+      {children}
+    </span>
+  );
 }
 
 const STATUS_TONES: Record<string, Tone> = {
-  REQUESTED: 'info', NEGOTIATING: 'info', AWAITING_SIGNATURES: 'warn', SIGNED: 'warn', AWAITING_FUNDING: 'warn',
-  ACTIVE: 'info', DISPUTED: 'bad', COMPLETED: 'good', REFUNDED: 'neutral', SETTLED: 'neutral', CANCELLED: 'neutral', DECLINED: 'neutral',
-  PENDING: 'warn', PASSED: 'good', FAILED: 'bad', VERIFIED: 'gold', REJECTED: 'bad', CONFIRMED: 'good', DROPPED: 'bad',
-  OPEN: 'warn', DECIDED: 'info', EXECUTED: 'good', RECALLED: 'bad', DELIVERED: 'good', IN_TRANSIT: 'info', AT_CUSTOMS: 'warn',
+  REQUESTED: 'info',
+  NEGOTIATING: 'info',
+  AWAITING_SIGNATURES: 'warn',
+  SIGNED: 'warn',
+  AWAITING_FUNDING: 'warn',
+  ACTIVE: 'info',
+  DISPUTED: 'bad',
+  COMPLETED: 'good',
+  REFUNDED: 'neutral',
+  SETTLED: 'neutral',
+  CANCELLED: 'neutral',
+  DECLINED: 'neutral',
+  PENDING: 'warn',
+  PASSED: 'good',
+  FAILED: 'bad',
+  VERIFIED: 'gold',
+  REJECTED: 'bad',
+  CONFIRMED: 'good',
+  DROPPED: 'bad',
+  OPEN: 'warn',
+  DECIDED: 'info',
+  EXECUTED: 'good',
+  RECALLED: 'bad',
+  DELIVERED: 'good',
+  IN_TRANSIT: 'info',
+  AT_CUSTOMS: 'warn',
 };
 export const StatusBadge = ({ status }: { status: string }) => <Badge tone={STATUS_TONES[status] ?? 'neutral'}>{toLabel(status)}</Badge>;
 
@@ -79,21 +125,47 @@ export const Textarea = ({ className, ...props }: ComponentProps<'textarea'>) =>
 );
 export const Select = ({ className, ...props }: ComponentProps<'select'>) => <select className={cn(control, className)} {...props} />;
 
-export function Field({ label, hint, error, children }: { label: string; hint?: string; error?: string; children: (id: string) => ReactNode }) {
+export function Field({
+  label,
+  hint,
+  error,
+  children,
+}: {
+  label: string;
+  hint?: string;
+  error?: string;
+  children: (id: string) => ReactNode;
+}) {
   const id = useId();
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className="mb-1 block text-sm font-medium">{label}</label>
+      <label htmlFor={id} className="mb-1 block text-sm font-medium">
+        {label}
+      </label>
       {children(id)}
       {hint && !error && <p className="mt-1 text-[13px] text-muted">{hint}</p>}
-      {error && <p role="alert" className="mt-1 text-[13px] text-bad">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-1 text-[13px] text-bad">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
 
 export function Dialog({
-  open, onOpenChange, title, description, children,
-}: { open: boolean; onOpenChange: (open: boolean) => void; title: string; description?: string; children: ReactNode }) {
+  open,
+  onOpenChange,
+  title,
+  description,
+  children,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  title: string;
+  description?: string;
+  children: ReactNode;
+}) {
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
@@ -101,9 +173,13 @@ export function Dialog({
         <RadixDialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[90dvh] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-line bg-panel p-6">
           <div className="mb-4 flex items-start justify-between gap-4">
             <RadixDialog.Title className="text-lg font-semibold">{title}</RadixDialog.Title>
-            <RadixDialog.Close className="rounded-md p-1 text-muted hover:text-ink" aria-label="Close"><X className="size-5" /></RadixDialog.Close>
+            <RadixDialog.Close className="rounded-md p-1 text-muted hover:text-ink" aria-label="Close">
+              <X className="size-5" />
+            </RadixDialog.Close>
           </div>
-          <RadixDialog.Description className={description ? 'mb-4 text-[15px] text-muted' : 'sr-only'}>{description ?? title}</RadixDialog.Description>
+          <RadixDialog.Description className={description ? 'mb-4 text-[15px] text-muted' : 'sr-only'}>
+            {description ?? title}
+          </RadixDialog.Description>
           {children}
         </RadixDialog.Content>
       </RadixDialog.Portal>
@@ -137,16 +213,33 @@ export const Skeleton = ({ className }: { className?: string }) => <div classNam
 
 /** Loading, error and content states of a query, handled in one place. */
 export function QueryState<T>({
-  query, children, loading,
-}: { query: { data: T | undefined; error: Error | null; refetch: () => unknown }; children: (data: T) => ReactNode; loading?: ReactNode }) {
+  query,
+  children,
+  loading,
+}: {
+  query: { data: T | undefined; error: Error | null; refetch: () => unknown };
+  children: (data: T) => ReactNode;
+  loading?: ReactNode;
+}) {
   if (query.data !== undefined) return <>{children(query.data)}</>;
   if (query.error)
     return (
-      <EmptyState title="This could not be loaded" action={<Button variant="secondary" onClick={() => query.refetch()}>Try again</Button>}>
+      <EmptyState
+        title="This could not be loaded"
+        action={
+          <Button variant="secondary" onClick={() => query.refetch()}>
+            Try again
+          </Button>
+        }
+      >
         {query.error.message}
       </EmptyState>
     );
-  return <div role="status" aria-label="Loading">{loading ?? <Skeleton className="h-40" />}</div>;
+  return (
+    <div role="status" aria-label="Loading">
+      {loading ?? <Skeleton className="h-40" />}
+    </div>
+  );
 }
 
 export function Stat({ label, value, hint, accent }: { label: string; value: ReactNode; hint?: ReactNode; accent?: boolean }) {
@@ -164,7 +257,13 @@ export function Table({ head, children }: { head: string[]; children: ReactNode 
     <div className="overflow-x-auto">
       <table className="w-full min-w-[560px] text-left text-[15px]">
         <thead className="border-b border-line text-sm text-muted">
-          <tr>{head.map((h) => <th key={h} className="py-2 pr-4 font-medium">{h}</th>)}</tr>
+          <tr>
+            {head.map((h) => (
+              <th key={h} className="py-2 pr-4 font-medium">
+                {h}
+              </th>
+            ))}
+          </tr>
         </thead>
         <tbody className="divide-y divide-line/70 [&_td]:py-3 [&_td]:pr-4">{children}</tbody>
       </table>
@@ -172,27 +271,58 @@ export function Table({ head, children }: { head: string[]; children: ReactNode 
   );
 }
 
-export function Pagination({ page, pageSize, total, onChange }: { page: number; pageSize: number; total: number; onChange: (page: number) => void }) {
+export function Pagination({
+  page,
+  pageSize,
+  total,
+  onChange,
+}: {
+  page: number;
+  pageSize: number;
+  total: number;
+  onChange: (page: number) => void;
+}) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   if (pages <= 1) return null;
   return (
     <nav aria-label="Pages" className="mt-4 flex items-center justify-between gap-3 text-sm text-muted">
-      <span>Page {page} of {pages}, {total} in total</span>
+      <span>
+        Page {page} of {pages}, {total} in total
+      </span>
       <span className="flex gap-2">
-        <Button small variant="secondary" aria-label="Previous page" disabled={page <= 1} onClick={() => onChange(page - 1)}><ChevronLeft className="size-4" /></Button>
-        <Button small variant="secondary" aria-label="Next page" disabled={page >= pages} onClick={() => onChange(page + 1)}><ChevronRight className="size-4" /></Button>
+        <Button small variant="secondary" aria-label="Previous page" disabled={page <= 1} onClick={() => onChange(page - 1)}>
+          <ChevronLeft className="size-4" />
+        </Button>
+        <Button small variant="secondary" aria-label="Next page" disabled={page >= pages} onClick={() => onChange(page + 1)}>
+          <ChevronRight className="size-4" />
+        </Button>
       </span>
     </nav>
   );
 }
 
-export function Tabs<T extends string>({ value, onChange, items }: { value: T; onChange: (v: T) => void; items: { value: T; label: string }[] }) {
+export function Tabs<T extends string>({
+  value,
+  onChange,
+  items,
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  items: { value: T; label: string }[];
+}) {
   return (
     <div role="tablist" className="mb-5 flex gap-1 overflow-x-auto border-b border-line">
       {items.map((t) => (
         <button
-          key={t.value} role="tab" type="button" aria-selected={t.value === value} onClick={() => onChange(t.value)}
-          className={cn('-mb-px min-h-11 whitespace-nowrap border-b-2 px-4 text-[15px]', t.value === value ? 'border-brand font-medium text-ink' : 'border-transparent text-muted hover:text-ink')}
+          key={t.value}
+          role="tab"
+          type="button"
+          aria-selected={t.value === value}
+          onClick={() => onChange(t.value)}
+          className={cn(
+            '-mb-px min-h-11 whitespace-nowrap border-b-2 px-4 text-[15px]',
+            t.value === value ? 'border-brand font-medium text-ink' : 'border-transparent text-muted hover:text-ink',
+          )}
         >
           {t.label}
         </button>
@@ -221,8 +351,13 @@ export function Bars({ data }: { data: { label: string; value: number; text: str
     <ul className="space-y-3">
       {data.map((d) => (
         <li key={d.label}>
-          <div className="mb-1 flex justify-between gap-3 text-sm"><span>{d.label}</span><span className="tabular-nums text-muted">{d.text}</span></div>
-          <div className="h-2 rounded-full bg-raised"><div className="h-2 rounded-full bg-brand" style={{ width: `${Math.max(2, (d.value / max) * 100)}%` }} /></div>
+          <div className="mb-1 flex justify-between gap-3 text-sm">
+            <span>{d.label}</span>
+            <span className="tabular-nums text-muted">{d.text}</span>
+          </div>
+          <div className="h-2 rounded-full bg-raised">
+            <div className="h-2 rounded-full bg-brand" style={{ width: `${Math.max(2, (d.value / max) * 100)}%` }} />
+          </div>
         </li>
       ))}
     </ul>

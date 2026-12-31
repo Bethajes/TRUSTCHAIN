@@ -22,11 +22,7 @@ export class DisputesController {
   async list(@CurrentUser() user: AuthUser, @ZQuery(query) q: z.infer<typeof query>) {
     const own: Prisma.DisputeWhereInput = { escrow: { OR: [{ buyer: user.address }, { supplier: user.address }] } };
     const scope: Prisma.DisputeWhereInput =
-      q.scope === 'assigned'
-        ? { arbitrator: user.address }
-        : q.scope === 'all' && user.roles.includes('DISPUTE_MANAGER_ROLE')
-          ? {}
-          : own;
+      q.scope === 'assigned' ? { arbitrator: user.address } : q.scope === 'all' && user.roles.includes('DISPUTE_MANAGER_ROLE') ? {} : own;
     const where: Prisma.DisputeWhereInput = {
       ...scope,
       ...(q.open ? { status: q.open === 'true' ? { in: ['OPEN', 'DECIDED'] } : { notIn: ['OPEN', 'DECIDED'] } } : {}),
@@ -38,7 +34,10 @@ export class DisputesController {
           _count: { select: { evidence: true } },
           escrow: {
             select: {
-              locked: true, totalAmount: true, buyer: true, supplier: true,
+              locked: true,
+              totalAmount: true,
+              buyer: true,
+              supplier: true,
               trade: {
                 select: { id: true, reference: true, buyer: { select: { name: true } }, supplier: { select: { name: true } } },
               },

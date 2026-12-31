@@ -29,9 +29,7 @@ export class AdminController {
   @Get('users')
   async users(@ZQuery(userQuery) q: z.infer<typeof userQuery>) {
     const contains = { contains: q.search ?? '', mode: 'insensitive' as const };
-    const where = q.search
-      ? { OR: [{ address: contains }, { displayName: contains }, { business: { name: contains } }] }
-      : {};
+    const where = q.search ? { OR: [{ address: contains }, { displayName: contains }, { business: { name: contains } }] } : {};
     const [items, total, grants] = await Promise.all([
       this.prisma.user.findMany({ where, include: { business: true }, orderBy: { createdAt: 'desc' }, ...skipTake(q) }),
       this.prisma.user.count({ where }),
@@ -65,11 +63,7 @@ export class AdminController {
   @ApiZodBody(reviewBody)
   @HttpCode(200)
   @Post('verifications/:id/review')
-  async review(
-    @CurrentUser() user: AuthUser,
-    @Param('id', ParseUUIDPipe) id: string,
-    @ZBody(reviewBody) body: z.infer<typeof reviewBody>,
-  ) {
+  async review(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @ZBody(reviewBody) body: z.infer<typeof reviewBody>) {
     const status = body.approve ? 'VERIFIED' : 'REJECTED';
     const business = await this.prisma.$transaction(async (tx) => {
       const { count } = await tx.businessVerification.updateMany({

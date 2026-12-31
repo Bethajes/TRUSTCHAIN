@@ -17,9 +17,7 @@ interface Ctx {
 const ROLE_BY_HASH = new Map<string, string>(
   ROLE_NAMES.map((name) => [name === 'DEFAULT_ADMIN_ROLE' ? zeroHash : keccak256(toHex(name)), name]),
 );
-const CHAIN_STATUSES: TradeStatus[] = [
-  'AWAITING_FUNDING', 'ACTIVE', 'DISPUTED', 'COMPLETED', 'REFUNDED', 'SETTLED', 'CANCELLED',
-];
+const CHAIN_STATUSES: TradeStatus[] = ['AWAITING_FUNDING', 'ACTIVE', 'DISPUTED', 'COMPLETED', 'REFUNDED', 'SETTLED', 'CANCELLED'];
 const CLOSED_FUNDED: EscrowStatusName[] = ['COMPLETED', 'REFUNDED', 'SETTLED'];
 const CLOSED_TEXT: Record<string, string> = {
   COMPLETED: 'Every milestone is paid and the trade is complete.',
@@ -109,8 +107,7 @@ export class ProjectorService {
       const role = ROLE_BY_HASH.get(a.role!);
       if (!role) return;
       await tx.roleGrant.deleteMany({ where: { role, address: a.account } });
-      if (role === 'ARBITRATOR_ROLE')
-        await tx.arbitrator.updateMany({ where: { address: a.account }, data: { active: false } });
+      if (role === 'ARBITRATOR_ROLE') await tx.arbitrator.updateMany({ where: { address: a.account }, data: { active: false } });
     },
 
     // -------------------------------------------------------------- agreement
@@ -156,9 +153,7 @@ export class ProjectorService {
           attestTxHash: e.txHash,
         },
       });
-      const next = passed
-        ? await tx.tradeMilestone.findFirst({ where: { trade: { agreementId: a.id }, index: index + 1 } })
-        : null;
+      const next = passed ? await tx.tradeMilestone.findFirst({ where: { trade: { agreementId: a.id }, index: index + 1 } }) : null;
       await this.notifyParties(
         c,
         `Milestone ${index + 1} ${passed ? 'confirmed' : 'failed'}`,

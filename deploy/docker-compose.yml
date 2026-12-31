@@ -1,0 +1,59 @@
+# Hosted test deployment on Base Sepolia. Needs contracts/deployments/84532.json and deploy/.env
+#
+#   docker compose -f deploy/docker-compose.yml up -d --build
+name: trustchain-testnet
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment: { POSTGRES_USER: trustchain, POSTGRES_PASSWORD: '${POSTGRES_PASSWORD:?}', POSTGRES_DB: trustchain }
+    volumes: ['postgres:/var/lib/postgresql/data']
+    healthcheck: { test: ['CMD-SHELL', 'pg_isready -U trustchain'], interval: 5s, retries: 20 }
+
+  migrate:
+    build: { context: .., target: migrate }
+    environment: { DATABASE_URL: 'postgresql://trustchain:${POSTGRES_PASSWORD:?}@postgres:5432/trustchain' }
+    depends_on: { postgres: { condition: service_healthy } }
+
+  api:
+    build: { context: .., target: api }
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://trustchain:${POSTGRES_PASSWORD:?}@postgres:5432/trustchain
+      WEB_ORIGIN: https://${DOMAIN:?}
+      RPC_URL: ${RPC_URL:?}
+      DEPLOYMENT_FILE: /deployments/84532.json
+      CONFIRMATIONS: ${CONFIRMATIONS:-5}
+      TRUST_PROXY: '1'
+      STORAGE_DRIVER: pinata
+      PINATA_JWT: ${PINATA_JWT:?}
+      IPFS_GATEWAY_URL: ${IPFS_GATEWAY_URL:?}
+      FILE_ENCRYPTION_KEY: ${FILE_ENCRYPTION_KEY:?}
+    volumes: ['../contracts/deployments:/deployments:ro', 'files:/data']
+    depends_on: { migrate: { condition: service_completed_successfully } }
+
+  web:
+    build:
+      context: ..
+      target: web
+      args:
+        NEXT_PUBLIC_WALLETCONNECT_PROJECT_ID: ${WALLETCONNECT_PROJECT_ID:-}
+        NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL: ${PUBLIC_RPC_URL:-}
+    restart: unless-stopped
+    environment: { API_URL: 'http://api:4000' }
+    depends_on: { api: { condition: service_healthy } }
+
+  # Provides HTTPS and sets X-Forwarded-For itself, which the rate limit relies on. Do not expose web or api directly.
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN:?} --to web:3000
+    ports: ['80:80', '443:443']
+    volumes: ['caddy:/data']
+    depends_on: { web: { condition: service_healthy } }
+
+volumes:
+  postgres:
+  files:
+  caddy:

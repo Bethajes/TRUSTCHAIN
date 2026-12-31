@@ -4,8 +4,17 @@ import { agreementId, fromCode, toCode, tradeAgreementAbi, validateTerms, type T
 
 const a = (n: number) => `0x${n.toString(16).padStart(40, '0')}` as Address;
 const terms = (): Terms => ({
-  buyer: a(1), supplier: a(2), token: a(3), totalAmount: 100n, feeBps: 50, challengePeriod: 0,
-  fundingDeadline: 100n, signatureDeadline: 100n, arbitrator: a(4), documentHash: toCode('X'), salt: toCode('Y'),
+  buyer: a(1),
+  supplier: a(2),
+  token: a(3),
+  totalAmount: 100n,
+  feeBps: 50,
+  challengePeriod: 0,
+  fundingDeadline: 100n,
+  signatureDeadline: 100n,
+  arbitrator: a(4),
+  documentHash: toCode('X'),
+  salt: toCode('Y'),
   milestones: [
     { kind: toCode('PREPARED'), attestor: a(2), amount: 0n, deadline: 100n },
     { kind: toCode('RECEIVED'), attestor: a(1), amount: 100n, deadline: 200n },

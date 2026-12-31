@@ -12,7 +12,10 @@ import { AuthService } from './auth.service.js';
 
 const signInBody = z.object({
   message: z.string().max(4000),
-  signature: z.string().regex(/^0x[0-9a-fA-F]+$/).max(20_000),
+  signature: z
+    .string()
+    .regex(/^0x[0-9a-fA-F]+$/)
+    .max(20_000),
 });
 
 @ApiTags('auth')

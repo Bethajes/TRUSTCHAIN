@@ -15,18 +15,39 @@ export function Hash({ value, tx }: { value: string; tx?: boolean }) {
     <span className="inline-flex items-center gap-1 font-mono text-[13px]">
       <span title={value}>{shortHex(value)}</span>
       <button
-        type="button" className="rounded p-1 text-muted hover:text-ink" aria-label={`Copy ${shortHex(value)}`}
-        onClick={() => navigator.clipboard.writeText(value).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }, () => undefined)}
+        type="button"
+        className="rounded p-1 text-muted hover:text-ink"
+        aria-label={`Copy ${shortHex(value)}`}
+        onClick={() =>
+          navigator.clipboard.writeText(value).then(
+            () => {
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1500);
+            },
+            () => undefined,
+          )
+        }
       >
         {copied ? <Check className="size-3.5 text-good" /> : <Copy className="size-3.5" />}
       </button>
-      {href && <a href={href} target="_blank" rel="noreferrer" className="p-1 text-muted hover:text-ink" aria-label="Open in block explorer"><ExternalLink className="size-3.5" /></a>}
+      {href && (
+        <a href={href} target="_blank" rel="noreferrer" className="p-1 text-muted hover:text-ink" aria-label="Open in block explorer">
+          <ExternalLink className="size-3.5" />
+        </a>
+      )}
     </span>
   );
 }
 
 export const VerifiedBadge = ({ status }: { status: VerificationStatus }) =>
-  status === 'VERIFIED' ? <Badge tone="gold"><BadgeCheck className="size-3.5" aria-hidden />Verified business</Badge> : <Badge>Not verified</Badge>;
+  status === 'VERIFIED' ? (
+    <Badge tone="gold">
+      <BadgeCheck className="size-3.5" aria-hidden />
+      Verified business
+    </Badge>
+  ) : (
+    <Badge>Not verified</Badge>
+  );
 
 export function Rating({ reputation }: { reputation: Reputation }) {
   if (reputation.averageRating === null) return <span className="text-sm text-muted">No ratings yet</span>;

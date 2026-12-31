@@ -38,7 +38,13 @@ export const number = (v: string) => {
 };
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-const timeFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const timeFormat = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+});
 export const date = (v: string | number | Date) => dateFormat.format(new Date(v));
 export const dateTime = (v: string | number | Date) => timeFormat.format(new Date(v));
 export const label = (v: string) => {

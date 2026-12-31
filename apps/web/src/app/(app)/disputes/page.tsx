@@ -21,7 +21,9 @@ export default function Disputes() {
     <>
       <PageHeader title="Disputes" description="You open a dispute from the page of an active trade." />
       {items.length > 1 && <Tabs value={scope} onChange={setChosen} items={items} />}
-      <Card><DisputeTable key={scope} scope={scope} empty="No disputes" /></Card>
+      <Card>
+        <DisputeTable key={scope} scope={scope} empty="No disputes" />
+      </Card>
     </>
   );
 }

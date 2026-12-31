@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+**/.next
+**/.env*
+!**/.env.example
+**/test-results
+.git
+.data
+docs
+contracts/out
+contracts/cache
+contracts/broadcast
+contracts/deployments/*
+!contracts/deployments/84532.json
+apps/api/src/generated

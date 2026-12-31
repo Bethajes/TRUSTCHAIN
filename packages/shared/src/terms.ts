@@ -78,8 +78,7 @@ export function validateTerms(terms: Terms, now: bigint): string[] {
   terms.milestones.forEach((m, i) => {
     if (same(m.attestor, terms.supplier) && m.amount > 0n)
       errors.push(`Milestone ${i + 1}: the supplier cannot confirm a step that pays the supplier.`);
-    if (m.deadline < previous)
-      errors.push(`Milestone ${i + 1}: the deadline must not be before the previous one or the funding deadline.`);
+    if (m.deadline < previous) errors.push(`Milestone ${i + 1}: the deadline must not be before the previous one or the funding deadline.`);
     previous = m.deadline;
     sum += m.amount;
   });

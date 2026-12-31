@@ -74,8 +74,7 @@ export class FilesService {
   private async canRead(file: { ownerId: string; tradeId: string | null; id: string }, user?: AuthUser) {
     if (!user) return false;
     if (file.ownerId === user.id) return true;
-    if (file.tradeId)
-      return (await this.prisma.tradeParty.count({ where: { tradeId: file.tradeId, address: user.address } })) > 0;
+    if (file.tradeId) return (await this.prisma.tradeParty.count({ where: { tradeId: file.tradeId, address: user.address } })) > 0;
     return user.roles.includes('DEFAULT_ADMIN_ROLE'); // business verification documents
   }
 }

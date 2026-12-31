@@ -8,8 +8,17 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import pg from 'pg';
 import {
-  createTestClient, createWalletClient, getAddress, http, keccak256, publicActions, toHex,
-  type Abi, type Account, type Address, type Hex,
+  createTestClient,
+  createWalletClient,
+  getAddress,
+  http,
+  keccak256,
+  publicActions,
+  toHex,
+  type Abi,
+  type Account,
+  type Address,
+  type Hex,
 } from 'viem';
 import { mnemonicToAccount } from 'viem/accounts';
 import { foundry } from 'viem/chains';
@@ -71,7 +80,13 @@ export class Actor {
   async siwe(overrides: Record<string, unknown> = {}) {
     const { nonce } = await this.post('/auth/nonce');
     const message = createSiweMessage({
-      address: this.account.address, chainId: 31337, domain: 'localhost:3000', nonce, uri: ORIGIN, version: '1', ...overrides,
+      address: this.account.address,
+      chainId: 31337,
+      domain: 'localhost:3000',
+      nonce,
+      uri: ORIGIN,
+      version: '1',
+      ...overrides,
     });
     return { message, signature: await this.account.signMessage!({ message }) };
   }
@@ -120,7 +135,13 @@ export class Harness {
     h.anvil = spawn('anvil', ['--port', String(port), '--silent', '--accounts', '20'], { stdio: 'ignore' });
     h.chain = makeChain(h.rpc);
     for (let i = 0; ; i++) {
-      if (await h.chain.getBlockNumber().then(() => true, () => false)) break;
+      if (
+        await h.chain.getBlockNumber().then(
+          () => true,
+          () => false,
+        )
+      )
+        break;
       if (i > 100) throw new Error('anvil did not start');
       await new Promise((r) => setTimeout(r, 100));
     }
@@ -135,13 +156,23 @@ export class Harness {
     const dbUrl = new URL(ADMIN_DB);
     dbUrl.pathname = h.dbName;
     execFileSync('npx', ['prisma', 'migrate', 'deploy'], {
-      cwd: resolve(import.meta.dirname, '..'), env: { ...process.env, DATABASE_URL: dbUrl.href }, stdio: 'pipe',
+      cwd: resolve(import.meta.dirname, '..'),
+      env: { ...process.env, DATABASE_URL: dbUrl.href },
+      stdio: 'pipe',
     });
     const file = join(contracts, 'deployments', `${name}.json`);
     h.config = AppConfig.load({
-      NODE_ENV: 'test', LOG_LEVEL: process.env.TEST_LOG ?? 'silent', DATABASE_URL: dbUrl.href, RPC_URL: h.rpc, DEPLOYMENT_FILE: file,
-      WEB_ORIGIN: ORIGIN, DATA_DIR: h.dataDir, FILE_ENCRYPTION_KEY: 'ab'.repeat(32), INDEXER_ENABLED: 'false',
-      RATE_LIMIT_PER_MINUTE: '100000', ...env,
+      NODE_ENV: 'test',
+      LOG_LEVEL: process.env.TEST_LOG ?? 'silent',
+      DATABASE_URL: dbUrl.href,
+      RPC_URL: h.rpc,
+      DEPLOYMENT_FILE: file,
+      WEB_ORIGIN: ORIGIN,
+      DATA_DIR: h.dataDir,
+      FILE_ENCRYPTION_KEY: 'ab'.repeat(32),
+      INDEXER_ENABLED: 'false',
+      RATE_LIMIT_PER_MINUTE: '100000',
+      ...env,
     });
     rmSync(file);
     h.app = await createApp(h.config);
@@ -203,8 +234,16 @@ export async function cast(h: Harness) {
   await buyer.post('/businesses', { name: 'Nordic Roasters', type: 'BUYER', country: 'SE' });
   await supplier.post('/businesses', { name: 'Sidama Growers Union', type: 'SUPPLIER', country: 'ET', registrationNumber: 'SECRET-1' });
   const product = await supplier.post('/products', {
-    name: 'Sidama Grade 1 Washed', category: 'COFFEE', description: 'Washed arabica', productCode: 'COFFEE-ARABICA',
-    origin: 'Sidama, Ethiopia', originCode: 'ET-SIDAMA', unit: 'kg', pricePerUnit: usd(6), minQuantity: '100', available: '50000',
+    name: 'Sidama Grade 1 Washed',
+    category: 'COFFEE',
+    description: 'Washed arabica',
+    productCode: 'COFFEE-ARABICA',
+    origin: 'Sidama, Ethiopia',
+    originCode: 'ET-SIDAMA',
+    unit: 'kg',
+    pricePerUnit: usd(6),
+    minQuantity: '100',
+    available: '50000',
   });
   return { buyer, supplier, verifier, arbitrator, stranger, admin, product };
 }
@@ -214,9 +253,16 @@ export async function offerTerms(h: Harness, c: Cast) {
   // Deadlines follow chain time, which the tests move forward.
   const now = Math.max(Date.now(), Number((await h.chain.getBlock()).timestamp) * 1000);
   return {
-    quantity: '10000', totalAmount: usd(60_000), incoterm: 'FOB', deliveryPlace: 'Port of Djibouti',
-    inspectionRequirements: 'SCA cupping score of at least 85', disputeRules: '', challengePeriodHours: 24,
-    fundingDeadline: inDays(5, now), arbitrator: c.arbitrator.address, message: 'Opening offer',
+    quantity: '10000',
+    totalAmount: usd(60_000),
+    incoterm: 'FOB',
+    deliveryPlace: 'Port of Djibouti',
+    inspectionRequirements: 'SCA cupping score of at least 85',
+    disputeRules: '',
+    challengePeriodHours: 24,
+    fundingDeadline: inDays(5, now),
+    arbitrator: c.arbitrator.address,
+    message: 'Opening offer',
     milestones: [
       { kind: 'PREPARED', title: 'Lot prepared', attestor: c.supplier.address, amount: '0', deadline: inDays(10, now) },
       { kind: 'INSPECTED', title: 'Quality inspection', attestor: c.verifier.address, amount: usd(24_000), deadline: inDays(20, now) },

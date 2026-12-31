@@ -50,17 +50,12 @@ export class ShipmentsController {
 
   @ApiZodBody(eventBody)
   @Post('events')
-  async addEvent(
-    @CurrentUser() user: AuthUser,
-    @Param('id', ParseUUIDPipe) id: string,
-    @ZBody(eventBody) body: z.infer<typeof eventBody>,
-  ) {
+  async addEvent(@CurrentUser() user: AuthUser, @Param('id', ParseUUIDPipe) id: string, @ZBody(eventBody) body: z.infer<typeof eventBody>) {
     const trade = await this.trades.get(id, user);
     if (!trade.myRoles.some((r) => r === 'SUPPLIER' || r === 'ATTESTOR'))
       throw new ForbiddenException('Only the supplier and the named verifiers can report shipment events.');
     if (!trade.shipment) throw new ConflictException('Set up the shipment first.');
-    if (new Date(body.occurredAt).getTime() > Date.now() + 60_000)
-      throw new BadRequestException('The event time cannot be in the future.');
+    if (new Date(body.occurredAt).getTime() > Date.now() + 60_000) throw new BadRequestException('The event time cannot be in the future.');
     if (body.fileId && !trade.files.some((f) => f.id === body.fileId))
       throw new BadRequestException('Attach a document that belongs to this trade.');
     const event = await this.prisma.$transaction(async (tx) => {
@@ -75,12 +70,15 @@ export class ShipmentsController {
       return created;
     });
     const recipients = trade.parties.filter((p) => p.userId && p.address !== user.address && p.role !== 'ARBITRATOR');
-    await this.notifications.notifyUsers(recipients.map((p) => p.userId!), {
-      title: `${trade.reference}: shipment update`,
-      body: `${body.status.replace('_', ' ').toLowerCase()} at ${body.location}`,
-      link: `/trades/${id}`,
-      dedupeKey: `shipment:${event.id}`,
-    });
+    await this.notifications.notifyUsers(
+      recipients.map((p) => p.userId!),
+      {
+        title: `${trade.reference}: shipment update`,
+        body: `${body.status.replace('_', ' ').toLowerCase()} at ${body.location}`,
+        link: `/trades/${id}`,
+        dedupeKey: `shipment:${event.id}`,
+      },
+    );
     return event;
   }
 }

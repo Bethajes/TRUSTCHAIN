@@ -140,8 +140,18 @@ export interface StoredFile {
   owner?: { address: Hex };
 }
 export type TradeStatus =
-  | 'REQUESTED' | 'NEGOTIATING' | 'AWAITING_SIGNATURES' | 'SIGNED' | 'AWAITING_FUNDING' | 'ACTIVE'
-  | 'DISPUTED' | 'COMPLETED' | 'REFUNDED' | 'SETTLED' | 'CANCELLED' | 'DECLINED';
+  | 'REQUESTED'
+  | 'NEGOTIATING'
+  | 'AWAITING_SIGNATURES'
+  | 'SIGNED'
+  | 'AWAITING_FUNDING'
+  | 'ACTIVE'
+  | 'DISPUTED'
+  | 'COMPLETED'
+  | 'REFUNDED'
+  | 'SETTLED'
+  | 'CANCELLED'
+  | 'DECLINED';
 export interface OfferTerms {
   quantity: string;
   totalAmount: string;

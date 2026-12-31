@@ -22,19 +22,33 @@ export function TermsView({ trade, offer }: { trade: Trade; offer: Offer }) {
   return (
     <div className="space-y-5">
       {offer.message && <blockquote className="rounded-lg bg-raised p-3 text-[15px]">{offer.message}</blockquote>}
-      <DefinitionList items={[
-        ['Total price', <strong key="p" className="tabular-nums">{money(t.totalAmount, config.token)}</strong>],
-        ['Quantity', `${number(t.quantity)} ${trade.unit}`],
-        ['Delivery', `${t.incoterm} ${t.deliveryPlace}`],
-        ['Buyer must fund by', date(t.fundingDeadline)],
-        ['Time to object', t.challengePeriodHours ? `${t.challengePeriodHours / 24} days after each confirmation` : 'None'],
-        ['Arbitrator', t.arbitrator ? nameOf(t.arbitrator) : 'Assigned if a dispute is opened'],
-        ...(t.inspectionRequirements ? [['Inspection requirements', t.inspectionRequirements] as [string, string]] : []),
-        ...(t.disputeRules ? [['Dispute rules', t.disputeRules] as [string, string]] : []),
-      ]} />
+      <DefinitionList
+        items={[
+          [
+            'Total price',
+            <strong key="p" className="tabular-nums">
+              {money(t.totalAmount, config.token)}
+            </strong>,
+          ],
+          ['Quantity', `${number(t.quantity)} ${trade.unit}`],
+          ['Delivery', `${t.incoterm} ${t.deliveryPlace}`],
+          ['Buyer must fund by', date(t.fundingDeadline)],
+          ['Time to object', t.challengePeriodHours ? `${t.challengePeriodHours / 24} days after each confirmation` : 'None'],
+          ['Arbitrator', t.arbitrator ? nameOf(t.arbitrator) : 'Assigned if a dispute is opened'],
+          ...(t.inspectionRequirements ? [['Inspection requirements', t.inspectionRequirements] as [string, string]] : []),
+          ...(t.disputeRules ? [['Dispute rules', t.disputeRules] as [string, string]] : []),
+        ]}
+      />
       <Table head={['Milestone', 'Confirmed by', 'Deadline', 'Payment']}>
         {t.milestones.map((m, i) => (
-          <tr key={i}><td>{i + 1}. {m.title}</td><td>{nameOf(m.attestor)}</td><td className="whitespace-nowrap">{date(m.deadline)}</td><td className="whitespace-nowrap tabular-nums">{m.amount === '0' ? 'None' : money(m.amount, config.token)}</td></tr>
+          <tr key={i}>
+            <td>
+              {i + 1}. {m.title}
+            </td>
+            <td>{nameOf(m.attestor)}</td>
+            <td className="whitespace-nowrap">{date(m.deadline)}</td>
+            <td className="whitespace-nowrap tabular-nums">{m.amount === '0' ? 'None' : money(m.amount, config.token)}</td>
+          </tr>
         ))}
       </Table>
     </div>
