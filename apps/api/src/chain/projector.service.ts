@@ -1,3 +1,4 @@
+import { reopenNegotiation } from '../trades/reopen.js';
 import { Injectable, Logger } from '@nestjs/common';
 import { ESCROW_STATUS, fromCode, ROLE_NAMES, type EscrowStatusName } from '@trustchain/shared';
 import { keccak256, toHex, zeroHash, type Hex } from 'viem';
@@ -126,6 +127,15 @@ export class ProjectorService {
         },
       });
       await this.setTradeStatus(c, 'AWAITING_FUNDING', 'Agreement registered', 'The buyer can now fund the escrow.');
+    },
+    'TradeAgreement.TermsRevoked': async (c) => {
+      const { tx, a } = c;
+      // Anyone can emit this event for any id. It matters only when a principal revokes unregistered terms.
+      const trade = await tx.tradeAgreement.findUnique({ where: { agreementId: a.id }, include: { parties: true } });
+      if (!trade || !['AWAITING_SIGNATURES', 'SIGNED'].includes(trade.status)) return;
+      if (!trade.parties.some((p) => p.address === a.signer && (p.role === 'BUYER' || p.role === 'SUPPLIER'))) return;
+      await this.notifyParties(c, 'Signature withdrawn', 'The accepted terms are no longer valid. Either party can send a new offer.');
+      await reopenNegotiation(tx, trade);
     },
     'TradeAgreement.MilestoneAttested': async (c) => {
       const { tx, a, e } = c;

@@ -75,6 +75,13 @@ test('the parties end a trade by agreement and the buyer gets the rest back', as
   await expect(buyer.getByText('5,000.00 tUSD').first()).toBeVisible();
 });
 
+test('a signature can be withdrawn before registration', async () => {
+  await trade(buyer, supplier, 'Problem Coffee', { until: 'signed' });
+  await buyer.getByRole('button', { name: 'Withdraw my signature' }).click();
+  await confirmed(buyer, 'Withdraw signature');
+  await expect(buyer.getByText('Negotiating', { exact: true })).toBeVisible();
+});
+
 test('a lost connection is explained and recovers', async () => {
   await buyer.route('**/api/v1/analytics/me', (route) => route.abort());
   await buyer.goto('/analytics');

@@ -1,3 +1,4 @@
+import { reopenNegotiation } from './reopen.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { agreementId, termsTypedData, toCode, tradeAgreementAbi, validateTerms, type Terms } from '@trustchain/shared';
 import { randomBytes, randomInt } from 'node:crypto';
@@ -186,15 +187,10 @@ export class TradesService {
   private async reopenIfExpired(tx: Prisma.TransactionClient, trade: { id: string; status: TradeStatus; signedTerms: unknown }) {
     if (trade.status !== 'AWAITING_SIGNATURES' && trade.status !== 'SIGNED') return false;
     if (reviveTerms(trade.signedTerms).signatureDeadline >= (await this.chain.now()))
-      throw new ConflictException('These terms are accepted. They can be renegotiated after the signing deadline.');
-    const { count } = await tx.tradeAgreement.updateMany({
-      where: { id: trade.id, status: trade.status },
-      data: { status: 'NEGOTIATING', agreementId: null, signedTerms: undefined },
-    });
-    await tx.tradeMilestone.deleteMany({ where: { tradeId: trade.id } });
-    await tx.tradeParty.deleteMany({ where: { tradeId: trade.id, role: { in: ['ATTESTOR', 'ARBITRATOR'] } } });
-    await tx.tradeParty.updateMany({ where: { tradeId: trade.id }, data: { signature: null, signedAt: null } });
-    return count === 1;
+      throw new ConflictException(
+        'These terms are accepted. They can be renegotiated after the signing deadline, or after a party withdraws its signature.',
+      );
+    return reopenNegotiation(tx, trade);
   }
 
   async accept(user: AuthUser, id: string, version: number) {

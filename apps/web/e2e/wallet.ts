@@ -70,10 +70,12 @@ export async function installWallet(context: BrowserContext, address: string) {
   );
 }
 
-export async function signIn(page: Page, path = '/login') {
+export async function signIn(page: Page, path = '/login', connected = false) {
   await page.goto(path);
-  await page.getByRole('button', { name: 'Connect wallet' }).first().click({ timeout: 15_000 });
-  await page.getByTestId('rk-wallet-option-injected').click({ timeout: 15_000 });
+  if (!connected) {
+    await page.getByRole('button', { name: 'Connect wallet' }).first().click({ timeout: 15_000 });
+    await page.getByTestId('rk-wallet-option-injected').click({ timeout: 15_000 });
+  }
   await page.getByRole('main').getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.waitForURL((url) => !url.pathname.startsWith('/login'));
 }

@@ -1,7 +1,7 @@
-import { productRegistryAbi, reputationRegistryAbi, toCode, tradeEscrowAbi } from '@trustchain/shared';
+import { productRegistryAbi, reputationRegistryAbi, toCode, tradeAgreementAbi, tradeEscrowAbi } from '@trustchain/shared';
 import { keccak256, toHex, type Hex } from 'viem';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { attest, cast, fundedTrade, Harness, offerTerms, signTrade, usd, type Cast } from './harness.js';
+import { attest, cast, fundedTrade, Harness, offerTerms, signedTrade, signTrade, usd, type Cast } from './harness.js';
 
 let h: Harness;
 let c: Cast;
@@ -133,6 +133,20 @@ describe('negotiation', () => {
     expect((await send({ milestones: rogue })).body.message).toMatch(/not an accredited verifier/);
     const self = t.milestones.map((m, i) => (i === 1 ? { ...m, attestor: c.supplier.address } : m));
     expect((await send({ milestones: self })).body.message).toMatch(/supplier cannot confirm/);
+  });
+
+  it('reopens the negotiation when a party withdraws its signature, but not for a stranger', async () => {
+    const id = await signedTrade(h, c);
+    const { agreementId } = await c.buyer.get(`/trades/${id}`);
+    await c.stranger.write(h.d.tradeAgreement, tradeAgreementAbi, 'revokeTerms', [agreementId]);
+    await h.tick();
+    expect((await c.buyer.get(`/trades/${id}`)).status).toBe('SIGNED');
+    await c.supplier.write(h.d.tradeAgreement, tradeAgreementAbi, 'revokeTerms', [agreementId]);
+    await h.tick();
+    const reopened = await c.buyer.get(`/trades/${id}`);
+    expect(reopened).toMatchObject({ status: 'NEGOTIATING', agreementId: null });
+    expect(reopened.parties.every((p: any) => p.signedAt === null)).toBe(true);
+    await c.supplier.post(`/trades/${id}/offers`, await offerTerms(h, c));
   });
 
   it('completes two parallel signatures exactly once', async () => {

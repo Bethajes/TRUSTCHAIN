@@ -1,9 +1,12 @@
 'use client';
 import { disputeResolutionAbi } from '@trustchain/shared';
 import { useState } from 'react';
+import type { Hex } from 'viem';
+import { useReadContract } from 'wagmi';
 import type { Me, Trade } from '@/lib/api';
 import { dateTime, money, same } from '@/lib/format';
 import { useAction, useAppConfig, useDirectory, useSend } from '@/lib/hooks';
+import type { SupportedChainId } from '@/lib/wagmi';
 import { Button, Card, Field, Input, Select, StatusBadge } from '../ui';
 import { EvidenceDialog } from './evidence-dialog';
 import { useNameOf } from './terms-view';
@@ -20,6 +23,15 @@ export function DisputePanel({ trade, me }: { trade: Trade; me: Me }) {
   const [share, setShare] = useState('50');
   const [arbitrator, setArbitrator] = useState('');
   const dispute = trade.escrow?.dispute;
+  // The time limits run from values that only the contract keeps.
+  const record = useReadContract({
+    address: config?.disputeResolution,
+    abi: disputeResolutionAbi,
+    functionName: 'getDispute',
+    args: [dispute?.agreementId as Hex],
+    chainId: config?.chainId as SupportedChainId | undefined,
+    query: { enabled: !!config && !!dispute && trade.status === 'DISPUTED' },
+  });
   if (!dispute || !config) return null;
 
   const call = (label: string, functionName: string, args: unknown[] = [dispute.agreementId]) =>
@@ -29,6 +41,10 @@ export function DisputePanel({ trade, me }: { trade: Trade; me: Me }) {
   const appealEnds = dispute.decidedAt ? Date.parse(dispute.decidedAt) + 3 * DAY : null;
   const canAppeal = live && party && dispute.status === 'DECIDED' && dispute.round === 1 && appealEnds! > Date.now();
   const canExecute = live && dispute.status === 'DECIDED' && (dispute.round > 1 || appealEnds! < Date.now());
+  const pastDays = (since: bigint | undefined, days: number) => !!since && Number(since) * 1000 + days * DAY < Date.now();
+  const waiting = live && dispute.status === 'OPEN';
+  const abandoned = waiting && pastDays(record.data?.roundStartedAt, 60);
+  const needsArbitrator = waiting && (!dispute.arbitrator || pastDays(record.data?.assignedAt, 14));
   const locked = BigInt(trade.escrow!.locked);
   const percent = Number(share);
   const validShare = /^\d{1,3}(\.\d{1,2})?$/.test(share) && percent <= 100;
@@ -70,6 +86,11 @@ export function DisputePanel({ trade, me }: { trade: Trade; me: Me }) {
           );
         })}
       </ul>
+      {abandoned && (
+        <p className="mt-4 text-[15px] text-muted">
+          No decision came within 60 days. Closing pays the supplier for confirmed milestones and returns the rest to the buyer.
+        </p>
+      )}
       <div className="mt-5 flex flex-wrap gap-2">
         {live && party && dispute.status === 'OPEN' && (
           <Button variant="secondary" small onClick={() => setDialog('evidence')}>
@@ -86,13 +107,18 @@ export function DisputePanel({ trade, me }: { trade: Trade; me: Me }) {
             Appeal decision
           </Button>
         )}
+        {abandoned && (
+          <Button small busy={busy} onClick={() => run(() => call('Close abandoned dispute', 'resolveTimeout'))}>
+            Close without a decision
+          </Button>
+        )}
         {canExecute && (
           <Button small busy={busy} onClick={() => run(() => call('Carry out decision', 'execute'))}>
             Carry out decision
           </Button>
         )}
       </div>
-      {live && dispute.status === 'OPEN' && me.roles.includes('DISPUTE_MANAGER_ROLE') && !dispute.arbitrator && (
+      {needsArbitrator && me.roles.includes('DISPUTE_MANAGER_ROLE') && (
         <form
           className="mt-5 flex flex-wrap items-end gap-3 border-t border-line pt-5"
           onSubmit={(e) => {

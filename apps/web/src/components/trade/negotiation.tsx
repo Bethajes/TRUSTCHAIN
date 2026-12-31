@@ -214,6 +214,31 @@ export function Signing({ trade, me }: { trade: Trade; me: Me }) {
       ) : (
         <p className="text-muted">Waiting for the other signature.</p>
       )}
+      {mine?.signedAt && !expired && (
+        <div className="mt-6 border-t border-line pt-4">
+          <Button
+            variant="ghost"
+            small
+            className="-ml-3"
+            busy={busy}
+            onClick={() =>
+              run(() =>
+                send({
+                  label: 'Withdraw signature',
+                  address: config!.tradeAgreement,
+                  abi: tradeAgreementAbi,
+                  functionName: 'revokeTerms',
+                  args: [trade.agreementId],
+                  tradeId: trade.id,
+                }),
+              )
+            }
+          >
+            Withdraw my signature
+          </Button>
+          <p className="text-sm text-muted">Reopens the negotiation. This needs a transaction.</p>
+        </div>
+      )}
     </Card>
   );
 }

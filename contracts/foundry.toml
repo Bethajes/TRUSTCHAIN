@@ -1,4 +1,6 @@
 [profile.default]
+# Runs each call as its own transaction, so gas figures include cold storage and the base cost.
+isolate = true
 src = "src"
 test = "test"
 script = "script"

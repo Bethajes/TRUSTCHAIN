@@ -1,7 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
+import { signIn } from './wallet';
 import { confirmed, confirmMilestone, createBusiness, createListing, getTestFunds, rpc, trade, user, type User } from './helpers';
 
-/** The complete trade described in the specification, through the interface, with real signatures and transactions. */
+/**
+ * The complete trade described in the specification, through the interface, with real signatures and transactions.
+ * Runs last: its dispute tests move the time of the blockchain forward, and that cannot be undone.
+ */
 test.describe.configure({ mode: 'serial' });
 let buyer: Page, supplier: Page, verifier: Page, arbitrator: Page, admin: Page;
 const all: User[] = [];
@@ -157,4 +161,19 @@ test('a dispute freezes the escrow and an arbitrator splits it', async () => {
   await buyer.getByRole('button', { name: 'Carry out decision' }).click();
   await expect(buyer.getByText('Settled', { exact: true })).toBeVisible();
   await expect(buyer.getByText('4,200.00 tUSD').first()).toBeVisible();
+});
+
+test('a dispute without any decision can be closed after 60 days', async () => {
+  const abandoned = await trade(buyer, supplier, 'Lifecycle Coffee', { until: 'funded' });
+  await buyer.getByRole('button', { name: 'Open a dispute' }).click();
+  await buyer.getByRole('dialog').getByLabel('Statement').fill('No answer');
+  await buyer.getByRole('dialog').getByRole('button', { name: 'Open dispute' }).click();
+  await confirmed(buyer, 'Open dispute');
+  await expect(buyer.getByRole('button', { name: 'Close without a decision' })).toHaveCount(0);
+  await rpc('evm_increaseTime', [61 * 86_400]);
+  await rpc('evm_mine');
+  await buyer.clock.setSystemTime(Date.now() + 65 * 86_400_000);
+  await signIn(buyer, `/login?next=${abandoned}`, true);
+  await buyer.getByRole('button', { name: 'Close without a decision' }).click();
+  await expect(buyer.getByText('Refunded', { exact: true })).toBeVisible();
 });
