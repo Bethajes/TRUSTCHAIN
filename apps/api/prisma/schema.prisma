@@ -1,0 +1,661 @@
+// Data ownership:
+//   [chain]    projection of contract events. Rebuildable at any time; never authoritative.
+//   [offchain] owned by this database.
+//   [mixed]    off-chain row with columns mirrored from the chain (marked per field).
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum BusinessType {
+  BUYER
+  SUPPLIER
+  BOTH
+  LOGISTICS
+  SERVICE
+}
+
+enum VerificationStatus {
+  UNVERIFIED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum ProductCategory {
+  COFFEE
+  SESAME
+  TEFF
+  PULSES
+  SPICES
+  OILSEEDS
+  HONEY
+  FLOWERS
+  OTHER
+}
+
+enum FileVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum TradeStatus {
+  REQUESTED
+  NEGOTIATING
+  AWAITING_SIGNATURES
+  SIGNED
+  AWAITING_FUNDING
+  ACTIVE
+  DISPUTED
+  COMPLETED
+  REFUNDED
+  SETTLED
+  CANCELLED
+  DECLINED
+}
+
+enum OfferStatus {
+  OPEN
+  ACCEPTED
+  SUPERSEDED
+}
+
+enum PartyRole {
+  BUYER
+  SUPPLIER
+  ATTESTOR
+  ARBITRATOR
+}
+
+enum MilestoneStatus {
+  PENDING
+  PASSED
+  FAILED
+}
+
+enum EscrowStatus {
+  NONE
+  ACTIVE
+  DISPUTED
+  COMPLETED
+  REFUNDED
+  SETTLED
+  CANCELLED
+}
+
+enum EscrowTxKind {
+  DEPOSIT
+  RELEASE
+  SETTLEMENT
+  REFUND
+  WITHDRAWAL
+}
+
+enum BatchStatus {
+  ACTIVE
+  RECALLED
+}
+
+enum AttestationSubject {
+  MILESTONE
+  BATCH
+}
+
+enum ShipmentStatus {
+  PLANNED
+  IN_TRANSIT
+  AT_CUSTOMS
+  DELIVERED
+}
+
+enum DisputeStatus {
+  OPEN
+  DECIDED
+  EXECUTED
+  TIMED_OUT
+  WITHDRAWN
+}
+
+enum TxStatus {
+  PENDING
+  CONFIRMED
+  FAILED
+  DROPPED
+}
+
+// ------------------------------------------------------------------ identity
+
+model User {
+  id            String                @id @default(uuid(7)) @db.Uuid
+  address       String                @unique
+  displayName   String?
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  business      Business?
+  sessions      Session[]
+  files         StoredFile[]
+  parties       TradeParty[]
+  offers        TradeOffer[]
+  notifications Notification[]
+  transactions  SubmittedTransaction[]
+}
+
+model Session {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  tokenHash String   @unique
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AuthNonce {
+  nonce     String   @id
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
+model Business {
+  id                 String                 @id @default(uuid(7)) @db.Uuid
+  ownerId            String                 @unique @db.Uuid
+  owner              User                   @relation(fields: [ownerId], references: [id])
+  name               String
+  type               BusinessType
+  country            String                 @db.Char(2)
+  city               String?
+  description        String                 @default("")
+  website            String?
+  /// Private: returned only to the owner and administrators.
+  registrationNumber String?
+  /// Private: returned only to the owner and administrators.
+  contactEmail       String?
+  status             VerificationStatus     @default(UNVERIFIED)
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
+  verifications      BusinessVerification[]
+  products           Product[]
+  purchases          TradeAgreement[]       @relation("buyer")
+  sales              TradeAgreement[]       @relation("supplier")
+
+  @@index([type, status])
+  @@index([name])
+}
+
+model BusinessVerification {
+  id          String             @id @default(uuid(7)) @db.Uuid
+  businessId  String             @db.Uuid
+  business    Business           @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  status      VerificationStatus @default(PENDING)
+  fileId      String             @db.Uuid
+  file        StoredFile         @relation(fields: [fileId], references: [id])
+  note        String             @default("")
+  reviewerId  String?            @db.Uuid
+  reviewNote  String?
+  createdAt   DateTime           @default(now())
+  reviewedAt  DateTime?
+
+  @@index([status, createdAt])
+  @@index([businessId])
+}
+
+// ------------------------------------------------------------------- catalogue
+
+model Product {
+  id           String           @id @default(uuid(7)) @db.Uuid
+  businessId   String           @db.Uuid
+  business     Business         @relation(fields: [businessId], references: [id])
+  name         String
+  category     ProductCategory
+  description  String
+  /// Short code written on-chain with each batch, for example COFFEE-ARABICA.
+  productCode  String
+  origin       String
+  originCode   String
+  grade        String?
+  unit         String           @default("kg")
+  /// Indicative price in settlement-token base units per unit.
+  pricePerUnit Decimal          @db.Decimal(39, 0)
+  minQuantity  Decimal          @db.Decimal(20, 3)
+  available    Decimal          @db.Decimal(20, 3)
+  active       Boolean          @default(true)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  trades       TradeAgreement[]
+
+  @@index([active, category, createdAt])
+  @@index([businessId])
+}
+
+model StoredFile {
+  id            String                 @id @default(uuid(7)) @db.Uuid
+  ownerId       String                 @db.Uuid
+  owner         User                   @relation(fields: [ownerId], references: [id])
+  name          String
+  mimeType      String
+  size          Int
+  /// keccak256 of the plaintext. This is the value anchored on-chain.
+  contentHash   String
+  /// Set for PUBLIC files only.
+  cid           String?
+  visibility    FileVisibility
+  tradeId       String?                @db.Uuid
+  trade         TradeAgreement?        @relation(fields: [tradeId], references: [id])
+  createdAt     DateTime               @default(now())
+  verifications BusinessVerification[]
+  events        ShipmentEvent[]
+
+  @@index([contentHash])
+  @@index([tradeId])
+  @@index([ownerId])
+  @@index([cid])
+}
+
+// ---------------------------------------------------------------------- trades
+
+/// [mixed] Negotiation is off-chain. After signing, status follows confirmed chain events.
+model TradeAgreement {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  reference      String         @unique
+  productId      String         @db.Uuid
+  product        Product        @relation(fields: [productId], references: [id])
+  buyerId        String         @db.Uuid
+  buyer          Business       @relation("buyer", fields: [buyerId], references: [id])
+  supplierId     String         @db.Uuid
+  supplier       Business       @relation("supplier", fields: [supplierId], references: [id])
+  status         TradeStatus    @default(REQUESTED)
+  quantity       Decimal        @db.Decimal(20, 3)
+  unit           String
+  message        String         @default("")
+  /// EIP-712 struct hash of the accepted terms; also the on-chain agreement and escrow id.
+  agreementId    String?        @unique
+  /// Exact EIP-712 message both parties sign (bigints as decimal strings).
+  signedTerms    Json?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  offers         TradeOffer[]
+  parties        TradeParty[]
+  milestones     TradeMilestone[]
+  files          StoredFile[]
+  shipment       Shipment?
+  escrow         Escrow?
+
+  @@index([buyerId, status, createdAt])
+  @@index([supplierId, status, createdAt])
+}
+
+model TradeOffer {
+  id           String         @id @default(uuid(7)) @db.Uuid
+  tradeId      String         @db.Uuid
+  trade        TradeAgreement @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+  version      Int
+  proposedById String         @db.Uuid
+  proposedBy   User           @relation(fields: [proposedById], references: [id])
+  status       OfferStatus    @default(OPEN)
+  terms        Json
+  message      String         @default("")
+  createdAt    DateTime       @default(now())
+
+  @@unique([tradeId, version])
+}
+
+model TradeParty {
+  tradeId   String         @db.Uuid
+  trade     TradeAgreement @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+  address   String
+  role      PartyRole
+  /// Null when the wallet has not registered yet.
+  userId    String?        @db.Uuid
+  user      User?          @relation(fields: [userId], references: [id])
+  signature String?
+  signedAt  DateTime?
+
+  @@id([tradeId, address, role])
+  @@index([address])
+}
+
+/// [mixed] Terms come from the accepted offer; status and below mirror the chain.
+model TradeMilestone {
+  tradeId      String          @db.Uuid
+  trade        TradeAgreement  @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+  index        Int
+  kind         String
+  title        String
+  attestor     String
+  amount       Decimal         @db.Decimal(39, 0)
+  deadline     DateTime
+  status       MilestoneStatus @default(PENDING)
+  attestedAt   DateTime?
+  evidenceHash String?
+  attestTxHash String?
+  releasedAt   DateTime?
+
+  @@id([tradeId, index])
+  @@index([attestor, status, deadline])
+}
+
+// -------------------------------------------------------------- escrow [chain]
+
+model Escrow {
+  agreementId     String              @id
+  tradeId         String?             @unique @db.Uuid
+  trade           TradeAgreement?     @relation(fields: [tradeId], references: [id])
+  buyer           String
+  supplier        String
+  token           String
+  totalAmount     Decimal             @db.Decimal(39, 0)
+  locked          Decimal             @default(0) @db.Decimal(39, 0)
+  paidToSupplier  Decimal             @default(0) @db.Decimal(39, 0)
+  refundedToBuyer Decimal             @default(0) @db.Decimal(39, 0)
+  fees            Decimal             @default(0) @db.Decimal(39, 0)
+  status          EscrowStatus        @default(NONE)
+  offerBy         String?
+  offerAmount     Decimal?            @db.Decimal(39, 0)
+  createdAt       DateTime
+  fundedAt        DateTime?
+  closedAt        DateTime?
+  transactions    EscrowTransaction[]
+  dispute         Dispute?
+
+  @@index([buyer])
+  @@index([supplier])
+  @@index([status])
+}
+
+model EscrowTransaction {
+  id             String       @id
+  /// Null for withdrawals, which cover the whole credited balance of an account.
+  agreementId    String?
+  escrow         Escrow?      @relation(fields: [agreementId], references: [agreementId], onDelete: Cascade)
+  kind           EscrowTxKind
+  account        String
+  token          String
+  amount         Decimal      @db.Decimal(39, 0)
+  milestoneIndex Int?
+  txHash         String
+  blockNumber    BigInt
+  occurredAt     DateTime
+
+  @@index([account, blockNumber])
+  @@index([agreementId])
+}
+
+// ------------------------------------------------------------------ provenance
+
+/// [chain]
+model ProductBatch {
+  batchId       String            @id
+  batchRef      String
+  supplier      String
+  agreementId   String?
+  productCode   String
+  originCode    String
+  metadataHash  String
+  metadataUri   String
+  custodian     String
+  offeredTo     String?
+  status        BatchStatus       @default(ACTIVE)
+  txHash        String
+  createdAt     DateTime
+  documents     ProductDocument[]
+  custody       CustodyTransfer[]
+
+  @@index([supplier, createdAt])
+  @@index([agreementId])
+}
+
+/// [chain]
+model ProductDocument {
+  batchId  String
+  batch    ProductBatch @relation(fields: [batchId], references: [batchId], onDelete: Cascade)
+  docHash  String
+  docType  String
+  uri      String
+  addedBy  String
+  txHash   String
+  addedAt  DateTime
+
+  @@id([batchId, docHash])
+}
+
+/// [chain]
+model CustodyTransfer {
+  id            String       @id
+  batchId       String
+  batch         ProductBatch @relation(fields: [batchId], references: [batchId], onDelete: Cascade)
+  from          String
+  to            String
+  conditionHash String
+  txHash        String
+  occurredAt    DateTime
+
+  @@index([batchId, occurredAt])
+}
+
+/// [chain]
+model VerificationAttestation {
+  id             String             @id
+  subject        AttestationSubject
+  /// Agreement id for MILESTONE, batch id for BATCH.
+  subjectId      String
+  milestoneIndex Int?
+  attestor       String
+  passed         Boolean
+  evidenceHash   String
+  uri            String?
+  txHash         String
+  attestedAt     DateTime
+
+  @@index([subject, subjectId])
+  @@index([attestor, attestedAt])
+}
+
+// -------------------------------------------------------- shipments [offchain]
+
+model Shipment {
+  id          String          @id @default(uuid(7)) @db.Uuid
+  tradeId     String          @unique @db.Uuid
+  trade       TradeAgreement  @relation(fields: [tradeId], references: [id], onDelete: Cascade)
+  carrier     String
+  trackingRef String
+  origin      String
+  destination String
+  status      ShipmentStatus  @default(PLANNED)
+  eta         DateTime?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+  events      ShipmentEvent[]
+}
+
+model ShipmentEvent {
+  id           String         @id @default(uuid(7)) @db.Uuid
+  shipmentId   String         @db.Uuid
+  shipment     Shipment       @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  status       ShipmentStatus
+  location     String
+  note         String         @default("")
+  reportedBy   String
+  fileId       String?        @db.Uuid
+  file         StoredFile?    @relation(fields: [fileId], references: [id])
+  occurredAt   DateTime
+  createdAt    DateTime       @default(now())
+
+  @@index([shipmentId, occurredAt])
+}
+
+// ------------------------------------------------------------ disputes [chain]
+
+model Dispute {
+  agreementId  String            @id
+  escrow       Escrow            @relation(fields: [agreementId], references: [agreementId], onDelete: Cascade)
+  openedBy     String
+  status       DisputeStatus     @default(OPEN)
+  round        Int               @default(1)
+  arbitrator   String?
+  supplierBps  Int?
+  decisionHash String?
+  openedAt     DateTime
+  assignedAt   DateTime?
+  decidedAt    DateTime?
+  closedAt     DateTime?
+  evidence     DisputeEvidence[]
+
+  @@index([arbitrator, status])
+  @@index([status, openedAt])
+}
+
+model DisputeEvidence {
+  id           String   @id
+  agreementId  String
+  dispute      Dispute  @relation(fields: [agreementId], references: [agreementId], onDelete: Cascade)
+  submittedBy  String
+  evidenceHash String
+  uri          String
+  txHash       String
+  submittedAt  DateTime
+
+  @@index([agreementId])
+}
+
+model RoleGrant {
+  role      String
+  address   String
+  grantedAt DateTime
+
+  @@id([role, address])
+  @@index([address])
+}
+
+/// Directory entry for an accredited arbitrator. `active` mirrors ARBITRATOR_ROLE.
+model Arbitrator {
+  address  String  @id
+  active   Boolean
+  assigned Int     @default(0)
+  decided  Int     @default(0)
+}
+
+model ReputationRecord {
+  address              String  @id
+  completed            Int     @default(0)
+  refunded             Int     @default(0)
+  settled              Int     @default(0)
+  cancelled            Int     @default(0)
+  uniqueCounterparties Int     @default(0)
+  ratingCount          Int     @default(0)
+  ratingSum            Int     @default(0)
+  volume               Decimal @default(0) @db.Decimal(39, 0)
+}
+
+model Rating {
+  id          String   @id
+  agreementId String
+  rater       String
+  subject     String
+  score       Int
+  commentHash String
+  txHash      String
+  ratedAt     DateTime
+
+  @@unique([agreementId, rater])
+  @@index([subject, ratedAt])
+}
+
+// --------------------------------------------------------------------- indexer
+
+model BlockchainEvent {
+  id          String    @id
+  chainId     Int
+  contract    String
+  name        String
+  args        Json
+  txHash      String
+  logIndex    Int
+  blockNumber BigInt
+  blockHash   String
+  blockTime   DateTime
+  /// Null until the block has enough confirmations and the event has been projected.
+  projectedAt DateTime?
+
+  @@unique([chainId, txHash, logIndex])
+  @@index([chainId, projectedAt, blockNumber, logIndex])
+}
+
+/// Recent block hashes, used to detect reorganisations.
+model IndexedBlock {
+  chainId Int
+  number  BigInt
+  hash    String
+
+  @@id([chainId, number])
+}
+
+model SubmittedTransaction {
+  hash        String    @id
+  userId      String    @db.Uuid
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action      String
+  tradeId     String?   @db.Uuid
+  status      TxStatus  @default(PENDING)
+  blockNumber BigInt?
+  createdAt   DateTime  @default(now())
+  resolvedAt  DateTime?
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+// ------------------------------------------------------------------ operations
+
+model Notification {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  body      String
+  link      String?
+  /// Makes creation idempotent when chain events are replayed.
+  dedupeKey String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@unique([userId, dedupeKey])
+  @@index([userId, readAt, createdAt])
+}
+
+model AuditLog {
+  id         BigInt   @id @default(autoincrement())
+  actor      String?
+  action     String
+  entity     String?
+  entityId   String?
+  detail     Json?
+  ip         String?
+  requestId  String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([actor, createdAt])
+  @@index([entity, entityId])
+}
+
+model IdempotencyKey {
+  userId      String   @db.Uuid
+  key         String
+  requestHash String
+  /// Null while the first request is still running.
+  statusCode  Int?
+  response    Json?
+  createdAt   DateTime @default(now())
+
+  @@id([userId, key])
+  @@index([createdAt])
+}

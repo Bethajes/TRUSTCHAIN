@@ -6,7 +6,7 @@ import {ProtocolDeployer} from "./ProtocolDeployer.sol";
 import {MockUSDC} from "../src/mocks/MockUSDC.sol";
 
 /// @notice Deploys TrustChain and writes deployments/<chainId>.json.
-/// Env: ADMIN_ADDRESS, FEE_RECIPIENT, FEE_BPS, SETTLEMENT_TOKEN (all optional; see docs/DEPLOYMENT.md).
+/// Env: ADMIN_ADDRESS, FEE_RECIPIENT, FEE_BPS, SETTLEMENT_TOKEN, DEPLOYMENT_NAME (all optional; see docs/DEPLOYMENT.md).
 contract Deploy is Script {
     error MainnetNotAllowed();
 
@@ -51,7 +51,8 @@ contract Deploy is Script {
         vm.serializeAddress(k, "disputeResolution", address(p.disputes));
         vm.serializeAddress(k, "productRegistry", address(p.products));
         string memory json = vm.serializeAddress(k, "settlementToken", token);
-        vm.writeJson(json, string.concat("deployments/", vm.toString(block.chainid), ".json"));
+        string memory name = vm.envOr("DEPLOYMENT_NAME", vm.toString(block.chainid));
+        vm.writeJson(json, string.concat("deployments/", name, ".json"));
         console2.log("TrustChain deployed on chain", block.chainid);
     }
 }

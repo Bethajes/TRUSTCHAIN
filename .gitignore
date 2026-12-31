@@ -16,4 +16,5 @@ test-results/
 playwright-report/
 lcov.info
 .DS_Store
-contracts/deployments/31337.json
+contracts/deployments/*.json
+!contracts/deployments/84532.json
