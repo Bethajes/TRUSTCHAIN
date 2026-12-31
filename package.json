@@ -1,0 +1,17 @@
+{
+  "name": "trustchain",
+  "private": true,
+  "license": "MIT",
+  "packageManager": "pnpm@10.28.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "pnpm --filter @trustchain/shared build && pnpm --filter @trustchain/api build && pnpm --filter @trustchain/web build",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "test": "pnpm -r --if-present test",
+    "contracts:test": "pnpm --filter @trustchain/contracts test",
+    "dev:stack": "node scripts/dev-stack.mjs",
+    "e2e": "pnpm --filter @trustchain/web e2e"
+  }
+}

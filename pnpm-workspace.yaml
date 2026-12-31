@@ -1,0 +1,5 @@
+packages:
+  - contracts
+  - packages/*
+  - apps/*
+onlyBuiltDependencies: ["@nestjs/core","@prisma/engines","prisma","esbuild","sharp","@swc/core","@tailwindcss/oxide","unrs-resolver"]
