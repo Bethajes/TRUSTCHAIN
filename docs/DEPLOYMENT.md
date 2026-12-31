@@ -3,12 +3,12 @@
 | Network | State | Addresses |
 | --- | --- | --- |
 | Local (31337) | Works. New addresses on every start | `contracts/deployments/` |
-| Base Sepolia (84532) | **Not deployed yet.** Needs a funded test key | Will be in `contracts/deployments/84532.json` |
+| Base Sepolia (84532) | **Not deployed yet.** Needs a funded test key. Rehearsed successfully on a local fork | Will be in `contracts/deployments/84532.json` |
 | Base mainnet | Blocked in the deployment script until an independent audit | |
 
 ## Contracts on Base Sepolia
 
-1. Get test ETH for a new address from a Base Sepolia faucet. It needs far less than 0.1 ETH.
+1. Get test ETH for a new address from a Base Sepolia faucet. The rehearsal used 15.5 million gas, about 0.0002 ETH at the time. Have at least 0.001.
 2. Store its key in an encrypted keystore: `cast wallet import trustchain-deployer --interactive`
 3. Copy `contracts/.env.example` to `contracts/.env`. Set `ADMIN_ADDRESS` to a multisig.
 4. Deploy:

@@ -17,7 +17,7 @@
 | Docker, CI, health checks, logs, traces | Done. Trace export is not tested |
 | Documentation, screenshots, demo video | Done |
 | WalletConnect | Built. **Needs a project id** from the owner |
-| Base Sepolia deployment | **Blocked:** needs a funded test key |
+| Base Sepolia deployment | **Blocked:** needs a funded test key. Rehearsed on a local fork |
 | Public web address | **Blocked:** needs a server, a domain and a Pinata account |
 | Independent security audit | **Not done.** Required before real money |
 | Licence | **Open:** the package files say MIT, but there is no licence file. The owner decides |
