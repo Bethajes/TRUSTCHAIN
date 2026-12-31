@@ -20,7 +20,7 @@
 | Base Sepolia deployment | **Blocked:** needs a funded test key. Rehearsed on a local fork |
 | Public web address | **Blocked:** needs a server, a domain and a Pinata account |
 | Independent security audit | **Not done.** Required before real money |
-| Licence | **Open:** the package files say MIT, but there is no licence file. The owner decides |
+| Licence | Done: [MIT](../LICENSE) |
 
 ## Next
 

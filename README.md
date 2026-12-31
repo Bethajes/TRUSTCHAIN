@@ -77,3 +77,7 @@ CI runs all of them, plus Slither and a start of the Docker stack. Details and l
 ## Documentation
 
 [Architecture](docs/ARCHITECTURE.md) · [Smart contracts](docs/SMART_CONTRACTS.md) · [Database](docs/DATABASE_DESIGN.md) · [API](docs/API_DOCUMENTATION.md) · [Security](docs/SECURITY.md) · [Threat model](docs/THREAT_MODEL.md) · [Deployment](docs/DEPLOYMENT.md) · [Testing and performance](docs/TESTING.md) · [Contributing](docs/CONTRIBUTING.md) · [Roadmap and status](docs/ROADMAP.md)
+
+## Licence
+
+[MIT](LICENSE)
